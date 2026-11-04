@@ -1,0 +1,31 @@
+name: Rust CI
+
+# Déclenchement automatique
+on:
+  push:
+  pull_request:
+
+jobs:
+  rust-check:
+    name: Rust Tests and Quality Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupérer le code source
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Installer Rust
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+
+      # 4. Vérifier la qualité du code
+      - name: Run Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      # 5. Exécuter les tests
+      - name: Run tests
+        run: cargo test --all
