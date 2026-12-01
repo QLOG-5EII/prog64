@@ -1,10 +1,9 @@
-
+use env::{Environment, Score, cartpole::CartPole};
 use rand::Rng;
-use env::{cartpole::CartPole, Environment, Score};
 
+use crate::mutation::MutationStrategy;
 use crate::program::Program;
 use crate::selection::SelectionStrategy;
-use crate::mutation::MutationStrategy;
 
 pub struct Population<S: SelectionStrategy, M: MutationStrategy> {
     programs: Vec<Program>,
@@ -23,16 +22,22 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         rng: &mut impl Rng,
     ) -> Self {
         let programs: Vec<Program> = (0..population_size)
-        .map(|_| Program::generate_random_program(rng))
-        .collect();
+            .map(|_| Program::generate_random_program(rng))
+            .collect();
         for program in &programs {
-            // Print genome in binary format 
+            // Print genome in binary format
             println!("Generated program with genome: {:#066b}", program.genome());
             for (i, instr) in program.decode_instructions().iter().enumerate() {
                 println!("  [{i}] {instr}");
             }
         }
-        Population { programs, population_size, elite_size, selection, mutation }
+        Population {
+            programs,
+            population_size,
+            elite_size,
+            selection,
+            mutation,
+        }
     }
 
     /// Getters
@@ -68,15 +73,19 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             let (new_state, reward, done) = env.step(action, rng);
             total_reward += reward;
             state = new_state;
-            if done { break; }
+            if done {
+                break;
+            }
         }
-        println!("Program with genome {:#066b} achieved total reward: {}", program.genome(), total_reward);
+        println!(
+            "Program with genome {:#066b} achieved total reward: {}",
+            program.genome(),
+            total_reward
+        );
         println!("");
         total_reward
-        
     }
 
-    
     pub fn evaluate(&self, env: &mut CartPole, rng: &mut impl Rng) -> Vec<Score> {
         /// Evalutaet every genome in the population and return score vector
         let mut scores = Vec::new();
@@ -89,16 +98,13 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         scores
     }
 
-    
     pub fn reproduce(&mut self, scores: &[Score], rng: &mut impl Rng) {
         /// Reproduce the next generation of programs based on the scores of the current generation
         // 1. Create a list of program indices
         let mut ranked: Vec<usize> = (0..scores.len()).collect();
 
         // 2. Sort indices by score high->low
-        ranked.sort_by(|&a, &b| {
-            scores[b].partial_cmp(&scores[a]).unwrap()
-        });
+        ranked.sort_by(|&a, &b| scores[b].partial_cmp(&scores[a]).unwrap());
 
         // 3. Create the next generation
         let mut next_gen = Vec::new();
@@ -125,7 +131,6 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             );
             for (i, instr) in parent.decode_instructions().iter().enumerate() {
                 println!("  before [{i}] {instr}");
-                
             }
             println!("");
             for (i, instr) in child.decode_instructions().iter().enumerate() {
@@ -139,7 +144,6 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         self.programs = next_gen;
     }
 
-
     /// Run the evolution process for a given number of generations
     pub fn run_evolution(&mut self, env: &mut CartPole, rng: &mut impl Rng, generations: usize) {
         for g in 0..generations {
@@ -152,10 +156,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             let worst = scores.iter().cloned().fold(f32::INFINITY, f32::min);
             println!(
                 "Generation {:>4}: best = {:>8.2}, worst = {:>8.2}, avg = {:>8.2}",
-                g,
-                best,
-                worst,
-                avg
+                g, best, worst, avg
             );
 
             if g == generations - 1 {

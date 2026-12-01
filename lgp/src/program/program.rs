@@ -44,7 +44,6 @@ impl Program {
     /// Return the number of active bits in genome
     /// Since each program has a variable number of instructions
     fn active_bits(&self) -> usize {
-
         self.len * config::INSTRUCTION_BITS as usize
     }
 
@@ -68,7 +67,8 @@ impl Program {
         (0..self.len)
             .map(|i| {
                 let shift = config::slot_offset(i);
-                let bits = ((self.genome >> shift) & ((1u64 << config::INSTRUCTION_BITS) - 1)) as u16;
+                let bits =
+                    ((self.genome >> shift) & ((1u64 << config::INSTRUCTION_BITS) - 1)) as u16;
                 Instruction::decode(bits)
             })
             .collect()
@@ -80,13 +80,15 @@ impl Program {
         for (i, &instr) in instructions.iter().enumerate() {
             genome |= (instr.encode() as u64) << config::slot_offset(i);
         }
-        Program { genome, len: instructions.len() }
+        Program {
+            genome,
+            len: instructions.len(),
+        }
     }
 
     pub fn generate_random_program(rng: &mut impl Rng) -> Program {
         let len = rng.random_range(1..=config::PROGRAM_LEN);
-        let instructions: Vec<Instruction> =
-            (0..len).map(|_| random_instruction(rng)).collect();
+        let instructions: Vec<Instruction> = (0..len).map(|_| random_instruction(rng)).collect();
         Program::from_instructions(&instructions)
     }
 
@@ -96,7 +98,6 @@ impl Program {
 
     /// Flip a single random bit in the genome, among the active bits (up to self.len * INSTRUCTION_BITS)
     pub fn mutate(&mut self, rng: &mut impl Rng) {
-        
         let mutable_bits = self.active_bits();
         if mutable_bits == 0 {
             return;
@@ -117,10 +118,13 @@ impl Program {
 
     // Randomly change the length of the program by +1 or -1, clamped to [1, PROGRAM_LEN]
     pub fn mutate_length(&mut self, rng: &mut impl Rng) {
+        // Randomly decide to increase or decrease length
         let delta: isize = if rng.random_bool(0.5) { 1 } else { -1 };
+
+        // Calculate the new length, clamped to [1, PROGRAM_LEN]
         let next_len = (self.len as isize + delta).clamp(1, config::PROGRAM_LEN as isize) as usize;
         if next_len > self.len {
-            // Fill the newly added slot(s) with random instructions
+            // New length is bigger, fill the newly added slot(s) with random instructions
             for i in self.len..next_len {
                 let instr = random_instruction(rng);
                 let shift = config::slot_offset(i);
@@ -129,11 +133,11 @@ impl Program {
             }
             self.len = next_len;
         } else {
+            // New length is smaller, just truncate the program
             self.set_len(next_len);
         }
     }
 }
-
 
 fn random_instruction(rng: &mut impl Rng) -> Instruction {
     let op = OpCode::from_bits(rng.random_range(0..config::NUM_OPCODES));

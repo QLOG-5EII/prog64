@@ -1,12 +1,12 @@
-use rand::{Rng, RngExt};
 use env::Score;
+use rand::{Rng, RngExt};
 
 pub trait SelectionStrategy {
     fn select_parent(&self, scores: &[Score], rng: &mut impl Rng) -> usize;
 }
 
 pub struct TournamentSelection {
-    pub k: usize
+    pub k: usize,
 }
 
 impl SelectionStrategy for TournamentSelection {

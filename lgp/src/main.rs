@@ -35,17 +35,17 @@ fn main() {
     println!("action = {action}");
 }
 */
-mod program;
-mod selection;
 mod mutation;
 mod population;
+mod program;
+mod selection;
 
 use env::{cartpole::CartPole, pcgrng::PCGRng};
-use population::Population;
-use selection::TopProportionSelection;
-use mutation::SingleBitFlip;
 use mutation::BitFlipAndLengthMutation;
 use mutation::BitFlipRate;
+use mutation::SingleBitFlip;
+use population::Population;
+use selection::TopProportionSelection;
 
 fn main() {
     let seed = 1;
@@ -53,16 +53,29 @@ fn main() {
     let mut env = CartPole::default();
 
     let mut pop = Population::new(
-        100,                        // population_size
-        10,                         // elite_size
+        100, // population_size
+        10,  // elite_size
         TopProportionSelection { p: 0.2 },
-        BitFlipAndLengthMutation { p: 0.6, length_mutation_rate: 0.05 },
+        BitFlipAndLengthMutation {
+            p: 0.6,
+            length_mutation_rate: 0.05,
+        },
         &mut rng,
     );
 
-    println!("Starting evolution with population size: {}, elite size: {}", pop.population_size(), pop.elite_size());
-    println!("Selection strategy: TopProportionSelection with p = {}", 0.2);
-    println!("Mutation strategy: BitFlipAndLengthMutation with p = {}, length_mutation_rate = {}", 0.6, 0.05);
+    println!(
+        "Starting evolution with population size: {}, elite size: {}",
+        pop.population_size(),
+        pop.elite_size()
+    );
+    println!(
+        "Selection strategy: TopProportionSelection with p = {}",
+        0.2
+    );
+    println!(
+        "Mutation strategy: BitFlipAndLengthMutation with p = {}, length_mutation_rate = {}",
+        0.6, 0.05
+    );
 
     pop.run_evolution(&mut env, &mut rng, 100);
 }

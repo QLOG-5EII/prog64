@@ -17,7 +17,11 @@ fn read_operand(operand: Operand, input: &[f32], registers: &[f32; NUM_REGISTERS
     }
 }
 
-fn execute_instruction(instruction: Instruction, input: &[f32], registers: &mut [f32; NUM_REGISTERS]) {
+fn execute_instruction(
+    instruction: Instruction,
+    input: &[f32],
+    registers: &mut [f32; NUM_REGISTERS],
+) {
     let a = read_operand(instruction.src1, input, registers);
     let b = read_operand(instruction.src2, input, registers);
 
@@ -47,7 +51,6 @@ fn execute_instruction(instruction: Instruction, input: &[f32], registers: &mut 
     registers[instruction.dst] = result;
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -63,13 +66,23 @@ mod tests {
 
     #[test]
     fn divide_by_zero_is_zero() {
-        let program = [Instruction::new(OpCode::Divide, 0, Operand::Input(0), Operand::Input(1))];
+        let program = [Instruction::new(
+            OpCode::Divide,
+            0,
+            Operand::Input(0),
+            Operand::Input(1),
+        )];
         assert_eq!(run(&program, &[5.0, 0.0, 0.0, 0.0]), 0.0);
     }
 
     #[test]
     fn ln_of_nonpositive_is_zero() {
-        let program = [Instruction::new(OpCode::Ln, 0, Operand::Input(0), Operand::Input(1))];
+        let program = [Instruction::new(
+            OpCode::Ln,
+            0,
+            Operand::Input(0),
+            Operand::Input(1),
+        )];
         assert_eq!(run(&program, &[-1.0, 0.0, 0.0, 0.0]), 0.0);
     }
 }

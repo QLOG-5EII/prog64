@@ -81,14 +81,18 @@ impl OpCode {
     }
 }
 
-
 impl Instruction {
     pub fn new(op: OpCode, dst: usize, src1: Operand, src2: Operand) -> Self {
-        Instruction { op, dst, src1, src2 }
+        Instruction {
+            op,
+            dst,
+            src1,
+            src2,
+        }
     }
 
     // generic decode
-    pub fn decode(raw: u16) -> Self {
+    fn decode(raw: u16) -> Self {
         let opcode = OpCode::from_bits(raw & mask(OPCODE_BITS));
         let dst = ((raw >> OPCODE_BITS) & mask(DST_BITS)) as usize;
         let src1_bits = (raw >> (OPCODE_BITS + DST_BITS)) & mask(OPERAND_BITS);
@@ -125,32 +129,6 @@ impl Instruction {
                 ((i as u16) & mask(OPERAND_INDEX_BITS)) | (1 << OPERAND_INDEX_BITS)
             }
         }
-    }
-}
-
-
-// Display function for debug
-use std::fmt;
-
-impl fmt::Display for Operand {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Operand::Input(i) => write!(f, "in[{i}]"),
-            Operand::Register(r) => write!(f, "r{r}"),
-        }
-    }
-}
-
-impl fmt::Display for Instruction {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "r{} = {}({}, {})",
-            self.dst,
-            self.op.to_mnemonic(),
-            self.src1,
-            self.src2
-        )
     }
 }
 

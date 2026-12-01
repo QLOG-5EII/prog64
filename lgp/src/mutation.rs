@@ -1,13 +1,13 @@
 //! Mutation strategies for genetic programming
 
-use rand::{Rng, RngExt};
 use crate::program::Program;
+use rand::{Rng, RngExt};
 
 pub trait MutationStrategy {
     fn mutate(&self, program: &mut Program, rng: &mut impl Rng);
 }
 
-// 1. MutationStrategy 
+// 1. MutationStrategy
 pub struct SingleBitFlip;
 
 impl MutationStrategy for SingleBitFlip {
@@ -43,14 +43,11 @@ impl MutationStrategy for BitFlipAndLengthMutation {
     }
 }
 
-
-pub struct CrossOverSinglePoint{
-    pub p: f32,  // Position of crossover point, in range [0.0, 1.0]
+pub struct CrossOverSinglePoint {
+    pub p: f32, // Position of crossover point, in range [0.0, 1.0]
 }
 
 #[cfg(test)]
-mod tests{
+mod tests {
     use super::*;
 }
-
-
