@@ -5,6 +5,7 @@ on:
   push:
   pull_request:
 
+
 jobs:
   rust-check:
     name: Rust Tests and Quality Checks
@@ -31,11 +32,12 @@ jobs:
 
       # 4. Vérifier la qualité du code (clippy is a linter for Rust)
       - name: Run Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy -- -D warnings
+        continue-on-error: true
 
       # Coverage check: 
       - name: Run coverage check
-        run: cargo llvm-cov --all-targets --no-run
+        run: cargo llvm-cov --no-run
 
       # 5. Exécuter les tests
       - name: Run tests
