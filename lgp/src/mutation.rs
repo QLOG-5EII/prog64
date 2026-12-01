@@ -50,4 +50,7 @@ pub struct CrossOverSinglePoint {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::program::config::{INSTRUCTION_BITS, PROGRAM_LEN};
+    use env::pcgrng::PCGRng;
+
 }

@@ -36,18 +36,21 @@ pub struct Instruction {
 }
 
 impl OpCode {
+    /// Every opcode, ordered by its bit value: ALL[i].to_bits() == i
+    pub const ALL: [OpCode; 8] = [
+        Self::Add,      // 0
+        Self::Subtract, // 1
+        Self::Multiply, // 2
+        Self::Divide,   // 3
+        Self::Ln,       // 4
+        Self::Exp,      // 5
+        Self::Max,      // 6
+        Self::Min,      // 7
+    ];
+
     pub fn from_bits(value: u16) -> Self {
-        match value & mask(OPCODE_BITS) {
-            0 => Self::Add,
-            1 => Self::Subtract,
-            2 => Self::Multiply,
-            3 => Self::Divide,
-            4 => Self::Ln,
-            5 => Self::Exp,
-            6 => Self::Max,
-            7 => Self::Min,
-            _ => unreachable!(),
-        }
+        let index = (value & mask(OPCODE_BITS)) as usize; // always 0..=7
+        Self::ALL[index]
     }
 
     pub fn to_bits(self) -> u16 {
@@ -163,6 +166,7 @@ impl fmt::Display for Instruction {
 mod tests {
     use super::*;
 
+    /// Raw bits: Test that encoding and decoding an instruction returns the original instruction
     #[test]
     fn opcode_bits_roundtrip() {
         for bits in 0u16..8 {
@@ -170,6 +174,7 @@ mod tests {
         }
     }
 
+    /// Mnemonic: Test that encoding and decoding an instruction returns the original instruction
     #[test]
     fn opcode_mnemonic_roundtrip() {
         for bits in 0u16..8 {
@@ -178,9 +183,34 @@ mod tests {
         }
     }
 
+    /// Instruction: Test that encoding and decoding an instruction returns the original instruction
     #[test]
     fn instruction_roundtrip() {
         let instr = Instruction::new(OpCode::Max, 2, Operand::Input(1), Operand::Register(3));
         assert_eq!(Instruction::decode(instr.encode()), instr);
     }
+
+    /// Operand: Test that encoding and decoding an operand returns the original operand
+    /// Bit 0-2 are opcode (LSB)
+    #[test]
+    fn lut_matches_enum() {
+        for (i, op) in OpCode::ALL.iter().enumerate() {
+            assert_eq!(op.to_bits() as usize, i);
+        }
+    }
+
+    #[test]
+    fn unknown_mnemonic_is_none() {
+        assert_eq!(OpCode::from_mnemonic("MOM"), None);
+    }
+
+
+    /// Test display
+    #[test]
+    fn display_instruction() {
+        let instr = Instruction::new(OpCode::Add, 0, Operand::Input(0), Operand::Register(1));
+        assert_eq!(format!("{}", instr), "r0 = ADD(in[0], r1)");
+    }   
+
+    
 }

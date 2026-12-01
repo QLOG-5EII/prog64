@@ -84,3 +84,12 @@ impl Program {
 cargo doc
 ```
 - The document will be generated at ./target/doc/env/index.html
+
+## Coverage report
+```bash
+cargo llvm-cov --html
+
+#Then open the generated report:
+
+xdg-open target/llvm-cov/html/index.html
+```
