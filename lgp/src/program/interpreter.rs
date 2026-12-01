@@ -47,7 +47,7 @@ fn execute_instruction(instruction: Instruction, input: &[f32], registers: &mut 
     registers[instruction.dst] = result;
 }
 
-// Tests are AI-assisted
+
 #[cfg(test)]
 mod tests {
     use super::*;

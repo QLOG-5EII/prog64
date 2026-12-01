@@ -128,6 +128,32 @@ impl Instruction {
     }
 }
 
+
+// Display function for debug
+use std::fmt;
+
+impl fmt::Display for Operand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Operand::Input(i) => write!(f, "in[{i}]"),
+            Operand::Register(r) => write!(f, "r{r}"),
+        }
+    }
+}
+
+impl fmt::Display for Instruction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "r{} = {}({}, {})",
+            self.dst,
+            self.op.to_mnemonic(),
+            self.src1,
+            self.src2
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

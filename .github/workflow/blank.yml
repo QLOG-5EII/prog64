@@ -1,0 +1,46 @@
+name: Rust CI
+
+# Déclenchement automatique
+on:
+  push:
+  pull_request:
+
+jobs:
+  rust-check:
+    name: Rust Tests and Quality Checks
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Récupérer le code source
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Installer Rust
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+
+      # Installer cargo-llvm-cov
+      - name: Install cargo-llvm-cov
+        run: cargo install cargo-llvm-cov --locked
+
+      # Format check
+      - name: Check code formatting
+        run: cargo fmt --all -- --check
+
+      # 4. Vérifier la qualité du code (clippy is a linter for Rust)
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      # Coverage check: 
+      - name: Run coverage check
+        run: cargo llvm-cov --all-targets --no-run
+
+      # 5. Exécuter les tests
+      - name: Run tests
+        run: cargo test --all
+
+      # Benchmark CI: catches performance regressions. Later expansion
+      #- name: Run benchmarks
+      #  run: cargo bench --all
