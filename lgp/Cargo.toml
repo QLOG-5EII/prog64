@@ -6,7 +6,3 @@ edition = "2024"
 [dependencies]
 env = { path = "../env"}
 rand = { workspace = true }
-
-[[bench]]
-name = "my_benchmark"
-harness = false
