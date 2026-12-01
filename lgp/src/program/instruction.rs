@@ -82,8 +82,6 @@ impl OpCode {
     }
 }
 
-
-
 impl Instruction {
     pub fn new(op: OpCode, dst: usize, src1: Operand, src2: Operand) -> Self {
         Instruction {
@@ -135,7 +133,6 @@ impl Instruction {
     }
 }
 
-
 /// Implement Display for Instruction
 impl fmt::Display for OpCode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -154,7 +151,11 @@ impl fmt::Display for Operand {
 
 impl fmt::Display for Instruction {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "r{} = {}({}, {})", self.dst, self.op, self.src1, self.src2)
+        write!(
+            f,
+            "r{} = {}({}, {})",
+            self.dst, self.op, self.src1, self.src2
+        )
     }
 }
 

@@ -71,9 +71,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
                 break;
             }
         }
-        println!(
-            "Program {program} achieved total reward: {total_reward}"
-        );
+        println!("Program {program} achieved total reward: {total_reward}");
         total_reward
     }
 
@@ -116,10 +114,8 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             self.mutation.mutate(&mut child, rng);
 
             // Print muation details using the new Display implementation for Program
-            println!(
-                "Mutated parent[{parent_idx}] ({parent}) -> child ({child})"
-            );
-            
+            println!("Mutated parent[{parent_idx}] ({parent}) -> child ({child})");
+
             println!("");
             println!("Parent program: {parent}");
             println!("Child program: {child}");
