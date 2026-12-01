@@ -1,6 +1,7 @@
 //! Program representation and manipulation
 
 use rand::{Rng, RngExt};
+use std::fmt;
 
 use super::config;
 use super::instruction::{Instruction, OpCode, Operand};
@@ -136,6 +137,18 @@ impl Program {
             // New length is smaller, just truncate the program
             self.set_len(next_len);
         }
+    }
+}
+
+/// Display function for Program, showing the length and each instruction in a human-readable format, and raw binary code
+impl fmt::Display for Program {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "Program (length: {}):", self.len)?;
+        for (i, instruction) in self.decode_instructions().iter().enumerate() {
+            writeln!(f, "  {}: {}", i, instruction)?;
+        }
+        writeln!(f, "  Raw genome: {:#066b}", self.genome)?;
+        Ok(())
     }
 }
 

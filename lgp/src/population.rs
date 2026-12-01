@@ -25,11 +25,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             .map(|_| Program::generate_random_program(rng))
             .collect();
         for program in &programs {
-            // Print genome in binary format
-            println!("Generated program with genome: {:#066b}", program.genome());
-            for (i, instr) in program.decode_instructions().iter().enumerate() {
-                println!("  [{i}] {instr}");
-            }
+            println!("Generated program: {program}");
         }
         Population {
             programs,
@@ -62,10 +58,8 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
     }
 
     fn evaluate_program(program: &Program, env: &mut CartPole, rng: &mut impl Rng) -> Score {
-        println!("Evaluating program with genome: {:#066b}", program.genome());
-        for (i, instr) in program.decode_instructions().iter().enumerate() {
-            println!("  [{i}] {instr}");
-        }
+        println!("Evaluating program: {program}");
+
         let mut total_reward: Score = 0.0;
         let mut state = env.reset(rng);
         loop {
@@ -78,11 +72,8 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             }
         }
         println!(
-            "Program with genome {:#066b} achieved total reward: {}",
-            program.genome(),
-            total_reward
+            "Program {program} achieved total reward: {total_reward}"
         );
-        println!("");
         total_reward
     }
 
@@ -124,18 +115,15 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             let mut child = parent;
             self.mutation.mutate(&mut child, rng);
 
+            // Print muation details using the new Display implementation for Program
             println!(
-                "Mutated parent[{parent_idx}] ({:#066b}) -> child ({:#066b})",
-                parent.genome(),
-                child.genome()
+                "Mutated parent[{parent_idx}] ({parent}) -> child ({child})"
             );
-            for (i, instr) in parent.decode_instructions().iter().enumerate() {
-                println!("  before [{i}] {instr}");
-            }
+            
             println!("");
-            for (i, instr) in child.decode_instructions().iter().enumerate() {
-                println!("  after  [{i}] {instr}");
-            }
+            println!("Parent program: {parent}");
+            println!("Child program: {child}");
+            println!("");
 
             next_gen.push(child);
         }
@@ -166,14 +154,8 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
                         let program = self.programs[i];
                         println!("===============================");
                         println!("All programs that hit 500 points in generation {g}:");
-                        println!(
-                            "Program[{i}] with genome {:#066b} achieved score: {}",
-                            program.genome(),
-                            score
-                        );
-                        for (j, instr) in program.decode_instructions().iter().enumerate() {
-                            println!("  [{j}] {instr}");
-                        }
+                        println!("Program[{i}] = {program}");
+                        println!("Score = {score}");
                     }
                 }
 

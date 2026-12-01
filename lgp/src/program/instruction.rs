@@ -1,4 +1,5 @@
 use super::config::{DST_BITS, OPCODE_BITS, OPERAND_BITS, OPERAND_INDEX_BITS};
+use std::fmt;
 
 /*
 Make a mask of `bits` bit
@@ -81,6 +82,8 @@ impl OpCode {
     }
 }
 
+
+
 impl Instruction {
     pub fn new(op: OpCode, dst: usize, src1: Operand, src2: Operand) -> Self {
         Instruction {
@@ -91,8 +94,8 @@ impl Instruction {
         }
     }
 
-    // generic decode
-    fn decode(raw: u16) -> Self {
+    // generic decode, visible to the whole crate
+    pub(crate) fn decode(raw: u16) -> Self {
         let opcode = OpCode::from_bits(raw & mask(OPCODE_BITS));
         let dst = ((raw >> OPCODE_BITS) & mask(DST_BITS)) as usize;
         let src1_bits = (raw >> (OPCODE_BITS + DST_BITS)) & mask(OPERAND_BITS);
@@ -129,6 +132,29 @@ impl Instruction {
                 ((i as u16) & mask(OPERAND_INDEX_BITS)) | (1 << OPERAND_INDEX_BITS)
             }
         }
+    }
+}
+
+
+/// Implement Display for Instruction
+impl fmt::Display for OpCode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.to_mnemonic())
+    }
+}
+
+impl fmt::Display for Operand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Operand::Input(i) => write!(f, "in[{i}]"),
+            Operand::Register(r) => write!(f, "r{r}"),
+        }
+    }
+}
+
+impl fmt::Display for Instruction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "r{} = {}({}, {})", self.dst, self.op, self.src1, self.src2)
     }
 }
 
