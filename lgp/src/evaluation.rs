@@ -5,8 +5,17 @@ use env::{Environment, cartpole::CartPole, pcgrng::PCGRng};
 ///episode = simulation jusqua la fin
 ///
 
-/// eval d'un episode
+/// evaluate_episode evalue la valeur un épisode complet d'un programme 
+/// Elle exécute succecssivement les intructions jus'au condition darret d'un programme 
 ///
+/// # Arguments
+///
+/// * programme - Programme complet codé sur 64 bits.
+/// * env : environnement carpole
+///
+/// # Returns
+///
+/// Retourne le score de cet episode
 pub fn evaluate_episode(program: u64, env: &mut CartPole) -> f32 {
     let instructions = decode_instruction_64b(program);
     let mut score = 0.0;

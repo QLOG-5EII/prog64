@@ -70,13 +70,13 @@ pub fn execute_programme_64b(instructions: &Vec<Instruction>, registre: &mut [f3
             Opcode::Sub => a - b,
             Opcode::Mul => a * b,
             Opcode::Div => a / (b + 1e-12),
-            Opcode::Ln => (a.abs()+ 1e-12).ln(),
+            Opcode::Ln => (a.abs() + 1e-12).ln(),
             Opcode::Exp => a.exp(),
             Opcode::Max => a.max(b),
             Opcode::Min => a.min(b),
         };
         registre[index_ouput] = result;
-/* 
+        /*
         println!("intruction :  {}", i);
         for j in 0..4{
             println!("R{} = {}", j, registre[j]);

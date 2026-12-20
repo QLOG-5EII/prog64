@@ -25,19 +25,19 @@ fn main() {
 
     //evaluation comment choisir l'action
     //definir le nombre  max d'étape  facultatif ?
-/* 
-let a :f32 = 1e-12;
-let b = a.ln();
-println!("reseult {}", b);
-let c= 15.3/a;
-println!("reseult {}", c); */
-    
+    /*
+    let a :f32 = 1e-12;
+    let b = a.ln();
+    println!("reseult {}", b);
+    let c= 15.3/a;
+    println!("reseult {}", c); */
+
     let program: u64 = 869587;
     let mut total_reward;
     let mut env: CartPole = CartPole::default();
     total_reward = evaluate_episode(program, &mut env);
     println!("Total reward: {}", total_reward);
-println!("*******************Fin EXECUTION ***************************");
+    println!("*******************Fin EXECUTION ***************************");
     total_reward = evaluate_episode(program, &mut env);
     let program: u64 = 8695799987;
     println!("Total reward: {}", total_reward);
