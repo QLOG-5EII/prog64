@@ -1,3 +1,5 @@
+#[derive(PartialEq)]
+#[derive(Debug)]
 enum OpCode {  //2bits
 
     Add,
@@ -151,3 +153,19 @@ return inst;
 
 
 //}
+
+#[cfg(test)]
+mod test_decode_op_div {
+    use super::*;
+
+    #[test]
+    fn decode_div() {
+        let result = decode_op(0b11);
+        assert_eq!(result, OpCode::Div);
+    }
+    #[test]
+     fn decode_mult() {
+        let result = decode_op(0b10);
+        assert_eq!(result, OpCode::Add);
+   }
+}
