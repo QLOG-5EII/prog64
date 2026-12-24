@@ -1,6 +1,10 @@
-use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
+//use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
+mod program;
+mod trainer;
 
-fn main() {
+use trainer::Trainer;
+
+/*fn main() {
     let seed = 1;
     let mut rng = PCGRng::seed(seed);
     let mut env = CartPole::default();
@@ -17,4 +21,10 @@ fn main() {
     }
 
     println!("Total reward: {}", total_reward)
+}*/
+
+fn main() {
+    let mut trainer = Trainer::new();
+    trainer.learn(20);
+    trainer.save_to_file("out.json").unwrap();
 }
