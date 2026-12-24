@@ -30,10 +30,10 @@ enum Dest {  //2bits
 
 struct Instruction { //10bits
 
-    pub Dst : Dest,
-    pub Op : OpCode,
-    pub Src1 : Source,
-    pub Src2 : Source
+    pub dst : Dest,
+    pub op : OpCode,
+    pub src1 : Source,
+    pub src2 : Source
 
 }
 
@@ -56,6 +56,26 @@ fn decode_op(x:u64)->OpCode{
 
      else {
         return OpCode::Div;
+     }
+}
+
+//Decode l'operation (2bits)
+fn decode_dest(x:u64)->Dest{
+
+     if  x ==0b00 {
+        return Dest::R0;
+     }
+
+     else if x==0b01 {
+        return Dest::R1;
+     }
+
+     else if x==0b10 {
+        return Dest::R2;
+     }
+
+     else {
+        return Dest::R3;
      }
 }
 
@@ -99,11 +119,35 @@ fn decode_src(x:u64)->Source{
 //Decode l'Instruction (10 bits)
 fn decode_inst(x:u64)->Instruction{
 
+let it = x & 0b1111111111;  //exctraction de l'intruction
+
+let it_op = it >> 8; 
+
+let it_dest = (it >> 6) & 0b11; 
+
+let it_src1 = (it >> 3) & 0b111; 
+
+let it_src2 = it & 0b111; 
+
+let inst = Instruction {
+
+op : decode_op(it_op),
+
+dst : decode_dest(it_dest),
+
+src1 :decode_src(it_src1),
+
+src2 : decode_src(it_src2),
+
+};
+
+return inst;
+
 
 }
 
 //Decode l'operation (60 bits) 
-fn decode_prog(x:u64)->[Instruction;6]{
+//fn decode_prog(x:u64)->[Instruction;6]{
 
 
-}
+//}
