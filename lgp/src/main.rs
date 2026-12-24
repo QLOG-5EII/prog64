@@ -4,7 +4,8 @@ mod trainer;
 
 use trainer::Trainer;
 
-/*fn main() {
+/*
+fn main() {
     let seed = 1;
     let mut rng = PCGRng::seed(seed);
     let mut env = CartPole::default();

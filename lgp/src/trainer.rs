@@ -52,7 +52,7 @@ impl Trainer {
         for i in 0..N{
             let mut state = env.reset(&mut rng);
             loop {// Executed 500 times / until env says done
-            let action = self.programs_scores[i].0.action(state);
+                let action = self.programs_scores[i].0.execute_prog(state);
                 let mut rng = rand::rng();
                 let (next_state, reward, done) = env.step(action, &mut rng);
 
@@ -73,7 +73,7 @@ impl Trainer {
         // Elimine la proportion des plus faible scores par des copies mutées des meilleurs (meme proportion sparse_prob des premiers)
         // [ 00 00 | 01 02 04 | 05 06 ] -> [ 06' 05' | 01 02 04 | 05 06 ]
         let m=(self.sparse_prob * N as f32) as usize; // nb of programs that need to be eliminated
-        let mut rng = rand::rng();
+        let mut rng = PCGRng::seed(0);
         for i in 0..m{
             // clone/copy the best program from the end, then mutate it
             let best = self.programs_scores[N - 1 - i].0.clone();
