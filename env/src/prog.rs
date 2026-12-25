@@ -1,5 +1,4 @@
-#[derive(PartialEq)]
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 enum OpCode {  //2bits
 
     Add,
@@ -9,8 +8,7 @@ enum OpCode {  //2bits
 
 }
 
-#[derive(PartialEq)]
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 enum Source {  //3bits
 
     R0,
@@ -23,8 +21,7 @@ enum Source {  //3bits
     I3
 }
 
-#[derive(PartialEq)]
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 enum Dest {  //2bits
 
     R0,
@@ -34,8 +31,7 @@ enum Dest {  //2bits
 
 }
 
-#[derive(PartialEq)]
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone, PartialEq)]
 struct Instruction { //10bits
 
     pub dst : Dest,
@@ -164,8 +160,22 @@ return inst;
 }
 
 //Decode l'operation (60 bits) 
-//fn decode_prog(x:u64)->[Instruction;6]{
-//}
+fn decode_prog(x:u64)->[Instruction;6]{
+
+   //initialisation du tableau qui va stocker toutes les inst du programme
+   let mut prog : [Instruction; 6] = [Instruction {op : OpCode :: Add , dst : Dest :: R0, src1 : Source :: R1, src2 : Source :: R2 };6];
+   
+   let mut dec = 0;
+
+   for n in 0..6 {
+
+     prog[n] = decode_inst (x >> dec); 
+
+      dec+=10;
+   }
+
+   return prog; 
+}
 
 #[cfg(test)]
 mod test_decode{
