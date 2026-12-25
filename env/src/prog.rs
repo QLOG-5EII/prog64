@@ -9,6 +9,8 @@ enum OpCode {  //2bits
 
 }
 
+#[derive(PartialEq)]
+#[derive(Debug)]
 enum Source {  //3bits
 
     R0,
@@ -21,6 +23,8 @@ enum Source {  //3bits
     I3
 }
 
+#[derive(PartialEq)]
+#[derive(Debug)]
 enum Dest {  //2bits
 
     R0,
@@ -30,6 +34,8 @@ enum Dest {  //2bits
 
 }
 
+#[derive(PartialEq)]
+#[derive(Debug)]
 struct Instruction { //10bits
 
     pub dst : Dest,
@@ -118,10 +124,19 @@ fn decode_src(x:u64)->Source{
 
 }
 
+//je verifie pas la taille des champs est bonne car
+//Les valeurs reçues sont supposées valides,
+//les valeurs du else seront a chque fois atteintes que quand on veut cette valeur
+//ex : je n'aurais pas de cas ou j'ai 11111 pour le opcode
+//puisque les masques et les décalages effectués dans decode_inst garantissent que chaque champ respecte sa taille d'encodage.
+// aucune vérification supplémentaire n'est donc necessaire
+
+
 //Decode l'Instruction (10 bits)
 fn decode_inst(x:u64)->Instruction{
 
-let it = x & 0b1111111111;  //exctraction de l'intruction
+let it = x & 0b1111111111;  //exctraction de l'intruction (10 premiers bits)
+//pas de gestion de position de l'inst
 
 let it_op = it >> 8; 
 
@@ -150,22 +165,49 @@ return inst;
 
 //Decode l'operation (60 bits) 
 //fn decode_prog(x:u64)->[Instruction;6]{
-
-
 //}
 
 #[cfg(test)]
-mod test_decode_op_div {
+mod test_decode{
     use super::*;
 
     #[test]
-    fn decode_div() {
+    fn decode_div() { //test de l'opcode division
         let result = decode_op(0b11);
         assert_eq!(result, OpCode::Div);
     }
     #[test]
-     fn decode_mult() {
+     fn decode_mult() { //test de l'opcode multiplication
         let result = decode_op(0b10);
-        assert_eq!(result, OpCode::Add);
+        assert_eq!(result, OpCode::Mult);
    }
+    #[test]
+     fn decode_R2() { //test de la source R2
+        let result = decode_src(0b010);
+        assert_eq!(result, Source::R2);
+   }
+    #[test]
+     fn decode_I3() { //test de la source I3
+        let result = decode_src(0b111);
+        assert_eq!(result, Source::I3);
+   }
+    #[test]
+     fn decode_R1() { //test de la destination R1
+        let result = decode_dest(0b01);
+        assert_eq!(result, Dest::R1);
+   }
+
+//test de la fonction de deocdage d'instruction 
+// intruction a decoder : Mult R3,R2,R3 
+       #[test]
+     fn decode_inst1() {
+        let result = decode_inst(0b1011110011);
+        assert_eq!(result.dst, Dest::R3);
+        assert_eq!(result.op, OpCode::Mult);
+        assert_eq!(result.src1, Source::I2);
+        assert_eq!(result.src2, Source::R3);
+
+   }
+
 }
+
