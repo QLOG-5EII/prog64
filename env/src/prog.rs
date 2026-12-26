@@ -1,33 +1,33 @@
 #[derive(Debug, Copy, Clone, PartialEq)]
 enum OpCode {  //2bits
 
-    Add,
-    Sub,
-    Mult,
-    Div
+    Add, //00
+    Sub,//01
+    Mult,//10
+    Div //11
 
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 enum Source {  //3bits
 
-    R0,
-    R1,
-    R2,
-    R3,
-    I0,
-    I1,
-    I2,
-    I3
+    R0,  //000
+    R1,  //001
+    R2,  //010
+    R3,  //011
+    I0,  //100
+    I1,  //101
+    I2,  //110
+    I3   //111
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 enum Dest {  //2bits
 
-    R0,
-    R1,
-    R2,
-    R3
+    R0, //00
+    R1, //01
+    R2, //10
+    R3 //11
 
 }
 
@@ -216,6 +216,41 @@ mod test_decode{
         assert_eq!(result.op, OpCode::Mult);
         assert_eq!(result.src1, Source::I2);
         assert_eq!(result.src2, Source::R3);
+
+   }
+
+       #[test]
+     fn decode_prog1() {
+        let result = decode_prog(0b1111_1000101010_0001110011_1111111010_1010001011_0101000110_0000100101);
+        assert_eq!(result[0].dst, Dest::R0);
+        assert_eq!(result[0].op, OpCode::Add);
+        assert_eq!(result[0].src1, Source::I0);
+        assert_eq!(result[0].src2, Source::I1);
+
+        assert_eq!(result[1].dst, Dest::R1);
+        assert_eq!(result[1].op, OpCode::Sub);
+        assert_eq!(result[1].src1, Source::R0);
+        assert_eq!(result[1].src2, Source::I2);
+
+        assert_eq!(result[2].dst, Dest::R2);
+        assert_eq!(result[2].op, OpCode::Mult);
+        assert_eq!(result[2].src1, Source::R1);
+        assert_eq!(result[2].src2, Source::R3);
+
+        assert_eq!(result[3].dst, Dest::R3);
+        assert_eq!(result[3].op, OpCode::Div);
+        assert_eq!(result[3].src1, Source::I3);
+        assert_eq!(result[3].src2, Source::R2);
+
+        assert_eq!(result[4].dst, Dest::R1);
+        assert_eq!(result[4].op, OpCode::Add);
+        assert_eq!(result[4].src1, Source::I2);
+        assert_eq!(result[4].src2, Source::R3);
+
+        assert_eq!(result[5].dst, Dest::R0);
+        assert_eq!(result[5].op, OpCode::Mult);
+        assert_eq!(result[5].src1, Source::I1);
+        assert_eq!(result[5].src2, Source::R2);
 
    }
 
