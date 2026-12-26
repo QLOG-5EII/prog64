@@ -2,6 +2,40 @@ use crate::{ State,prog::Instruction,prog::OpCode,prog::Dest,prog::Source};
 
 fn exe_inst(inst: Instruction, i : State, r : &mut [f32; 4] ){
 
+   let source1 : f32;
+       
+    source1=match inst.src1 {
+        Source::R0 => r[0],
+        Source::R1 => r[1],
+        Source::R2 => r[2],
+        Source::R3 => r[3],
+        Source::I0 => i[0],
+        Source::I1 => i[1],
+        Source::I2 => i[2],
+        Source::I3 => i[3],
+
+    };
+
+        source2=match inst.src2 {
+        Source::R0 => r[0],
+        Source::R1 => r[1],
+        Source::R2 => r[2],
+        Source::R3 => r[3],
+        Source::I0 => i[0],
+        Source::I1 => i[1],
+        Source::I2 => i[2],
+        Source::I3 => i[3],
+
+    };
+   
+   
+      match inst.op {
+        OpCode::Add => +,
+        OpCode::Sub => -,
+        Opcode::Mult => *,
+        Opcode::Div => /,
+    }
+
 
 
 }
