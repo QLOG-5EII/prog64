@@ -1,11 +1,12 @@
+use crate::{ State,prog::Instruction,prog::OpCode,prog::Dest,prog::Source};
 
-fn exe_inst(inst: Instruction,i : State, r : &mut [f32; 4] ){
+fn exe_inst(inst: Instruction, i : State, r : &mut [f32; 4] ){
 
 
 
 }
 
-fn exe_prog(prog_dec : [Instruction;6],i :State )->f32{
+fn exe_prog(prog_dec : [Instruction;6], i :State )->f32{
 
      let mut r : [f32; 4] = [0.0;4];
 
