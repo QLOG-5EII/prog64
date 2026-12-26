@@ -3,6 +3,7 @@ use rand::Rng;
 pub mod cartpole;
 pub mod pcgrng;
 pub mod prog;
+pub mod interpreteur;
 
 /// The [Score] is the value representing the performances of
 /// a [Program] on an episode (or various episodes).

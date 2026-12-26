@@ -1,5 +1,5 @@
 #[derive(Debug, Copy, Clone, PartialEq)]
-enum OpCode {  //2bits
+pub enum OpCode {  //2bits
 
     Add, //00
     Sub,//01
@@ -9,7 +9,7 @@ enum OpCode {  //2bits
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
-enum Source {  //3bits
+pub enum Source {  //3bits
 
     R0,  //000
     R1,  //001
@@ -22,7 +22,7 @@ enum Source {  //3bits
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
-enum Dest {  //2bits
+pub enum Dest {  //2bits
 
     R0, //00
     R1, //01
@@ -32,7 +32,7 @@ enum Dest {  //2bits
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
-struct Instruction { //10bits
+pub struct Instruction { //10bits
 
     pub dst : Dest,
     pub op : OpCode,
