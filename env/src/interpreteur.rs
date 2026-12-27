@@ -1,6 +1,6 @@
 use crate::{ State,prog::Instruction,prog::OpCode,prog::Dest,prog::Source};
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+//#[derive(Debug, Copy, Clone, PartialEq)]
 pub fn exe_inst(inst: Instruction, i : State, r : &mut [f32; 4] ){
 
    let source1 : f32;
@@ -48,7 +48,7 @@ pub fn exe_inst(inst: Instruction, i : State, r : &mut [f32; 4] ){
 
 }
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+//#[derive(Debug, Copy, Clone, PartialEq)]
 pub fn exe_prog(prog_dec : [Instruction;6], i :State )->f32{
 
      let mut r : [f32; 4] = [0.0;4];
@@ -64,3 +64,107 @@ pub fn exe_prog(prog_dec : [Instruction;6], i :State )->f32{
 
 }
 
+#[cfg(test)]
+mod test_interpreteur{
+    use super::*;
+   #[test]
+   fn exe_inst1() {
+      let inst1 : Instruction = Instruction{
+      op : OpCode::Add,
+      src1 : Source::R1,
+      src2 : Source::R3,
+      dst : Dest::R0,
+      };
+
+      let i : State = [1.1,2.3,4.2,9.0];
+
+      let mut r : [f32; 4] = [0.0,4.0,3.0,1.1];
+
+      exe_inst(inst1,i,&mut r);
+      assert_eq!(r[0],5.1);
+}
+    #[test]
+   fn exe_inst2() {
+      let inst2 : Instruction = Instruction{
+      op : OpCode::Div,
+      src1 : Source::R1,
+      src2 : Source::I3,
+      dst : Dest::R0,
+      };
+
+      let i : State = [1.1,2.3,4.2,0.0];
+
+      let mut r : [f32; 4] = [0.0,4.0,3.0,1.1];
+
+      exe_inst(inst2,i,&mut r);
+      assert_eq!(r[0],1.0);
+}
+
+    #[test]
+   fn exe_inst3() {
+      let inst3 : Instruction = Instruction{
+      op : OpCode::Div,
+      src1 : Source::R1,
+      src2 : Source::I3,
+      dst : Dest::R1,
+      };
+
+      let i : State = [1.1,2.0,4.2,3.0];
+
+      let mut r : [f32; 4] = [0.0,9.0,3.0,1.1];
+
+      exe_inst(inst3,i,&mut r);
+      assert_eq!(r[1],3.0);
+}
+
+    #[test]
+   fn exe_inst4() {
+      let inst4 : Instruction = Instruction{
+      op : OpCode::Sub,
+      src1 : Source::I2,
+      src2 : Source::I3,
+      dst : Dest::R1,
+      };
+
+      let i : State = [1.1,2.0,4.0,3.0];
+
+      let mut r : [f32; 4] = [0.0,9.0,3.0,1.1];
+
+      exe_inst(inst4,i,&mut r);
+      assert_eq!(r[1],1.0);
+}
+
+    #[test]
+   fn exe_inst5() {
+      let inst5 : Instruction = Instruction{
+      op : OpCode::Sub,
+      src1 : Source::I2,
+      src2 : Source::I3,
+      dst : Dest::R1,
+      };
+
+      let i : State = [1.1,2.0,4.0,3.0];
+
+      let mut r : [f32; 4] = [0.0,9.0,3.0,1.1];
+
+      exe_inst(inst5,i,&mut r);
+      assert_eq!(r[3],1.1);
+}
+
+    #[test]
+   fn exe_inst6() {
+      let inst6 : Instruction = Instruction{
+      op : OpCode::Mult,
+      src1 : Source::I2,
+      src2 : Source::R0,
+      dst : Dest::R1,
+      };
+
+      let i : State = [1.1,2.0,4.0,3.0];
+
+      let mut r : [f32; 4] = [0.0,9.0,3.0,1.1];
+
+      exe_inst(inst6,i,&mut r);
+      assert_eq!(r[1],0.0);
+}
+}
