@@ -4,6 +4,7 @@ pub mod cartpole;
 pub mod pcgrng;
 pub mod prog;
 pub mod interpreteur;
+pub mod agent;
 
 /// The [Score] is the value representing the performances of
 /// a [Program] on an episode (or various episodes).
