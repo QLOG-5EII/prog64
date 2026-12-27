@@ -44,7 +44,7 @@ pub struct Instruction { //10bits
 
 
 //Decode l'operation (2bits)
-fn decode_op(x:u64)->OpCode{
+pub fn decode_op(x:u64)->OpCode{
 
      if  x ==0b00 {
         return OpCode::Add;
@@ -64,7 +64,7 @@ fn decode_op(x:u64)->OpCode{
 }
 
 //Decode l'operation (2bits)
-fn decode_dest(x:u64)->Dest{
+pub fn decode_dest(x:u64)->Dest{
 
      if  x ==0b00 {
         return Dest::R0;
@@ -84,7 +84,7 @@ fn decode_dest(x:u64)->Dest{
 }
 
 //Decode la source (3bits)
-fn decode_src(x:u64)->Source{
+pub fn decode_src(x:u64)->Source{
 
      if  x ==0b000 {
         return Source::R0;
@@ -129,7 +129,7 @@ fn decode_src(x:u64)->Source{
 
 
 //Decode l'Instruction (10 bits)
-fn decode_inst(x:u64)->Instruction{
+pub fn decode_inst(x:u64)->Instruction{
 
 let it = x & 0b1111111111;  //exctraction de l'intruction (10 premiers bits)
 //pas de gestion de position de l'inst
@@ -160,7 +160,7 @@ return inst;
 }
 
 //Decode l'operation (60 bits) 
-fn decode_prog(x:u64)->[Instruction;6]{
+pub fn decode_prog(x:u64)->[Instruction;6]{
 
    //initialisation du tableau qui va stocker toutes les inst du programme
    let mut prog : [Instruction; 6] = [Instruction {op : OpCode :: Add , dst : Dest :: R0, src1 : Source :: R1, src2 : Source :: R2 };6];
