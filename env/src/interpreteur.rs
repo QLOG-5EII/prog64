@@ -65,10 +65,10 @@ pub fn exe_prog(prog_dec : [Instruction;6], i :State )->f32{
 }
 
 #[cfg(test)]
-mod test_interpreteur{
+mod test_interpreteur_inst{
     use super::*;
    #[test]
-   fn exe_inst1() {
+   fn exe_inst1() { //add
       let inst1 : Instruction = Instruction{
       op : OpCode::Add,
       src1 : Source::R1,
@@ -84,7 +84,7 @@ mod test_interpreteur{
       assert_eq!(r[0],5.1);
 }
     #[test]
-   fn exe_inst2() {
+   fn exe_inst2() {//div par zero 
       let inst2 : Instruction = Instruction{
       op : OpCode::Div,
       src1 : Source::R1,
@@ -101,7 +101,7 @@ mod test_interpreteur{
 }
 
     #[test]
-   fn exe_inst3() {
+   fn exe_inst3() { //div normal
       let inst3 : Instruction = Instruction{
       op : OpCode::Div,
       src1 : Source::R1,
@@ -118,7 +118,7 @@ mod test_interpreteur{
 }
 
     #[test]
-   fn exe_inst4() {
+   fn exe_inst4() { //soustraction
       let inst4 : Instruction = Instruction{
       op : OpCode::Sub,
       src1 : Source::I2,
@@ -135,7 +135,7 @@ mod test_interpreteur{
 }
 
     #[test]
-   fn exe_inst5() {
+   fn exe_inst5() { //verif que les registres non concernes ne soient pas modifier 
       let inst5 : Instruction = Instruction{
       op : OpCode::Sub,
       src1 : Source::I2,
@@ -152,7 +152,7 @@ mod test_interpreteur{
 }
 
     #[test]
-   fn exe_inst6() {
+   fn exe_inst6() { //multiplication
       let inst6 : Instruction = Instruction{
       op : OpCode::Mult,
       src1 : Source::I2,
@@ -167,4 +167,68 @@ mod test_interpreteur{
       exe_inst(inst6,i,&mut r);
       assert_eq!(r[1],0.0);
 }
+}
+
+#[cfg(test)]
+mod test_interpreteur_prog{
+    use super::*;
+   #[test]
+   fn exe_prog1() {
+
+      let i :State = [2.0,3.0,4.0,5.0];
+    
+      let inst0 : Instruction = Instruction {
+      op : OpCode::Add,
+      src1 : Source::I0,
+      src2 : Source::I1,
+      dst : Dest::R1,
+
+      };
+
+      let inst1 : Instruction = Instruction {
+      op : OpCode::Mult,
+      src1 : Source::R1,
+      src2 : Source::I2,
+      dst : Dest::R2,
+
+      };
+
+     let inst2 : Instruction = Instruction {
+      op : OpCode::Sub,
+      src1 : Source::R2,
+      src2 : Source::I3,
+      dst : Dest::R3,
+
+      };
+
+      let inst3 : Instruction = Instruction {
+      op : OpCode::Div,
+      src1 : Source::R3,
+      src2 : Source::I1,
+      dst : Dest::R0,
+
+      };
+
+      let inst4 : Instruction = Instruction {
+      op : OpCode::Add,
+      src1 : Source::R0,
+      src2 : Source::I0,
+      dst : Dest::R2,
+
+      };
+
+      let inst5 : Instruction = Instruction {
+      op : OpCode::Sub,
+      src1 : Source::R2,
+      src2 : Source::I3,
+      dst : Dest::R3,
+
+      };
+
+      let prog_dec : [Instruction;6] = [inst0,inst1,inst2,inst3,inst4,inst5];
+
+      let result :f32 = exe_prog(prog_dec,i);
+      assert_eq!(result, 5.0);
+
+   }
 }
