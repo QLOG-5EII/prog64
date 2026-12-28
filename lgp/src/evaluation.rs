@@ -59,24 +59,20 @@ pub fn evaluate_nb_episode(program: u64, env: &mut CartPole, nb_episodes: usize,
     score_final
 }
 
-
 //evalutaion d'une population
 //retourne le score moyen de la population
 
-
-pub fn evaluate_population(population: &[u64], env: &mut CartPole,nb_episodes: usize,seed: u64,) -> Vec<f32> {
-
+pub fn evaluate_population(population: &[u64], env: &mut CartPole, nb_episodes: usize, seed: u64) -> Vec<f32> {
     let mut score_final: Vec<f32> = Vec::new();
 
     for &program in population {
-         let score = evaluate_nb_episode( program,env,nb_episodes,seed);
+        let score = evaluate_nb_episode(program, env, nb_episodes, seed);
 
         score_final.push(score);
     }
 
     score_final
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -128,9 +124,10 @@ mod tests {
     #[test]
     fn test_evaluate_population() {
         let population: Vec<u64> = vec![
-                                0,
-                                0b1100110010000110001110011101110101100010100100000011001101001111,
-                                0b1110101010101010101010101111111010101010101010101010111111101010, 0,
+            0,
+            0b1100110010000110001110011101110101100010100100000011001101001111,
+            0b1110101010101010101010101111111010101010101010101010111111101010,
+            0,
         ];
 
         let mut cartpole = CartPole::default();
@@ -138,22 +135,20 @@ mod tests {
         let nb_episodes = 15;
         let seed = 42;
 
-        let fitness = evaluate_population( &population,&mut cartpole,nb_episodes,seed);
+        let fitness = evaluate_population(&population, &mut cartpole, nb_episodes, seed);
 
-    // verif longueur sortie
+        // verif longueur sortie
         assert_eq!(fitness.len(), population.len());
 
-    // Vérifier que toutes les fitness sont valides
-    for score in &fitness {
-             assert!(score.is_finite());
+        // Vérifier que toutes les fitness sont valides
+        for score in &fitness {
+            assert!(score.is_finite());
+        }
+
+        println!("Résultats de l'évaluation :");
+
+        for (i, score) in fitness.iter().enumerate() {
+            println!("Individu {} : Fitness = {}", i, score);
+        }
     }
-
-    println!("Résultats de l'évaluation :");
-
-    for (i, score) in fitness.iter().enumerate() {
-        println!("Individu {} : Fitness = {}", i, score);
-    }
-}
-
-
 }
