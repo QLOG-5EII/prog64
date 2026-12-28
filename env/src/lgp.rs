@@ -1,10 +1,11 @@
 use rand::{Rng, RngExt};
 
 use crate::{
-    Environment, Score, State,
+    Environment, Score,
     interpreteur::exe_prog,
     prog::{Instruction, decode_prog},
-    pcgrng::PCGRng
+    pcgrng::PCGRng,
+    cartpole::CartPole,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -19,10 +20,28 @@ pub struct LgpConfig {
     pub mutation_rate: f64,
     pub selection_rate: f32,
     pub nb_episode: usize,
-    pub proba: f64,
+    pub seed: u64,
 }
 
-//pub fn evaluation<E: Environment, R: Rng>(program: &Program, env: &mut E, rng: &mut R, nb_episode: usize) -> Score {}
+pub fn evaluation<E: Environment, R: Rng>(program: &Program, env: &mut E, rng: &mut R, nb_episode: usize) -> Score {
+    let prog: [Instruction; 6] = decode_prog(program.program);
+    let mut total_score = 0.0;
+
+    for _ in 0..nb_episode {
+        let mut state = env.reset(rng);
+
+        loop {
+            let action = exe_prog(prog, state); 
+            let (next_state, reward, done) = env.step(action, rng);
+            total_score += reward;
+            state = next_state;
+            if done {
+                break;
+            }
+        }
+    }
+    total_score/(nb_episode as Score)
+}
 
 pub fn selection(population: &[Program], selection_rate: f32) -> Vec<Program> {
     if population.is_empty() {
@@ -34,17 +53,17 @@ pub fn selection(population: &[Program], selection_rate: f32) -> Vec<Program> {
     selected
 }
 
-pub fn mutation<R: Rng>(program: &Program, rng: &mut R, proba: f64) -> Program
+pub fn mutation<R: Rng>(program: &Program, rng: &mut R, mutation_rate: f64) -> Program
 {
     let mut new_program = program.program;
     for i in 0..60 {
-        if rng.random_bool(proba){
+        if rng.random_bool(mutation_rate){
             new_program ^= 1 << i; // inverser le bit i
         }
     }
     Program {
         program: new_program,
-        score: program.score,
+        score: 0.0,
     }
 }
 
@@ -58,6 +77,15 @@ mod test_lgp{
         let mut rng = PCGRng::seed(0);
         let new_program = mutation(&program, &mut rng, 0.0);
         assert_eq!(new_program.program, program.program); // le programme ne doit pas changer
+    }
+
+    #[test]
+    fn test_mutation1() { //test de la fonction mutation avec une proba de 1
+        let program = Program { program: 0, score: 42.0 };
+        let mut rng = PCGRng::seed(1);
+        let mutated = mutation(&program, &mut rng, 1.0);
+        assert_eq!(mutated.program, (1u64 << 60) - 1);
+        assert_eq!(mutated.score, 0.0);
     }
 
     #[test]
@@ -76,7 +104,7 @@ mod test_lgp{
     }
 
     #[test]
-    fn test_selection1() { //test de la fonction selection
+    fn test_selection1() { //test unique selection
         let population = vec![
             Program { program: 0b1010, score: 1.0 },
             Program { program: 0b1111, score: 20.0 },
@@ -87,4 +115,33 @@ mod test_lgp{
         assert_eq!(selected.len(), 1); // on doit avoir selectionné un seul programme
         assert_eq!(selected[0].score, 100.0); // le programme sélectionné doit être celui avec le meilleur score
     }
+
+    #[test]
+    fn test_selection2() { //test selection vide
+        let population: Vec<Program> = Vec::new();
+        let selected = selection(&population, 0.5);
+        assert!(selected.is_empty());
+    }
+
+    #[test]
+    fn test_evaluation1() {  //rapporte au moins un point
+        let program = Program { program: 0b1010, score: 0.0 };
+        let mut rng = PCGRng::seed(0);
+        let mut env = CartPole::default();
+        let score = evaluation(&program, &mut env, &mut rng, 3);
+        assert!(score >= 1.0); 
+    }
+
+    #[test]
+    fn test_evaluation2() { //evaluation reproductible
+        let program = Program { program: 0b1010, score: 0.0 };
+        let mut env1 = CartPole::default();
+        let mut env2 = CartPole::default();
+        let mut rng1 = PCGRng::seed(0);
+        let mut rng2 = PCGRng::seed(0);
+        let score1 = evaluation(&program, &mut env1, &mut rng1, 3);
+        let score2 = evaluation(&program, &mut env2, &mut rng2, 3);
+        assert_eq!(score1, score2);         
+    }
+
 }
