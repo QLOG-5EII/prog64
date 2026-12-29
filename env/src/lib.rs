@@ -2,7 +2,7 @@ use rand::Rng;
 
 pub mod cartpole;
 pub mod pcgrng;
-pub mod prog;
+pub mod decodeur;
 pub mod interpreteur;
 pub mod lgp;
 
