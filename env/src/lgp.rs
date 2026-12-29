@@ -5,7 +5,6 @@ use crate::{
     interpreteur::exe_prog,
     prog::{Instruction, decode_prog},
     pcgrng::PCGRng,
-    cartpole::CartPole,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -67,9 +66,44 @@ pub fn mutation<R: Rng>(program: &Program, rng: &mut R, mutation_rate: f64) -> P
     }
 }
 
+
+pub fn training<E: Environment>(config: &LgpConfig, env: &mut E) -> Program
+{
+    let mut rng = PCGRng::seed(config.seed);
+    let mut population: Vec<Program> = (0..config.population_size).map(|_| Program { program: rng.random::<u64>() & ((1u64 << 60) - 1), score: 0.0 }).collect();
+    let mut best = Program {program: population[0].program, score: Score::NEG_INFINITY};
+
+    for generation in 0..config.generations {
+        for p in population.iter_mut() {
+            p.score = evaluation(p, env, &mut rng, config.nb_episode);
+        }
+
+        let selected = selection(&population, config.selection_rate);
+        if selected[0].score > best.score {
+            best = selected[0];
+        }
+        println!("Generation {}: Best program: {:060b}, score: {}", generation, best.program, best.score);
+        
+        //copie des programmes selectionnés
+        let mut new_p: Vec<Program> = selected.clone();
+
+        while new_p.len() < config.population_size {
+            let parent = selected[rng.random_range(0..selected.len())];
+            let child = mutation(&parent, &mut rng, config.mutation_rate);
+            new_p.push(child);
+        }
+
+        population = new_p;
+    }
+
+    best
+}
+
+
 #[cfg(test)]
 mod test_lgp{
     use super::*;
+    use crate::cartpole::CartPole;
 
     #[test]
     fn test_mutation0() { //test de la fonction mutation avec une proba de 0
