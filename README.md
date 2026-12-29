@@ -55,7 +55,7 @@ Ils se règlent dans la structure `LgpConfig`, dans le `main`.
 | Fichier | Contenu |
 |---|---|
 | `lib.rs` | types communs et trait `Environment` |
-| `prog.rs` | décodage des programmes |
+| `decodeur.rs` | décodage des programmes |
 | `interpreteur.rs` | exécution des instructions |
 | `lgp.rs` | évaluation, sélection, mutation, entraînement |
 | `cartpole.rs` | environnement CartPole |
