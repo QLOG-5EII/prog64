@@ -17,10 +17,10 @@
       "disasm": [
         "r2 = r0 - s0",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r0 = r0 + s1",
         "r0 = s3 - r3"
       ],
@@ -39,40 +39,16 @@
       ],
       "code_u64": 16612349151970861901,
       "disasm": [
-        "r2 = cos(r1 * s0)",
+        "if r2 > 0 jump +6",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r2 = r0 + s1",
         "r0 = s3 - r3"
       ],
       "score": 0.0
-    },
-    {
-      "instructions": [
-        92,
-        74,
-        191,
-        187,
-        96,
-        29,
-        59,
-        224
-      ],
-      "code_u64": 6650338611258276832,
-      "disasm": [
-        "r1 = s3 - r2",
-        "r0 = s2 - s0",
-        "r3 = s3 * s1",
-        "r3 = s2 * s1",
-        "r2 = r0 - r2",
-        "r1 = s3 + r3",
-        "r3 = s2 + s1",
-        "r2 = cos(r0 * r2)"
-      ],
-      "score": 1703.0
     },
     {
       "instructions": [
@@ -88,15 +64,15 @@
       "code_u64": 4105618860209622299,
       "disasm": [
         "r3 = s2 + r2",
-        "r3 = cos(s2 * s0)",
+        "if r3 < 0 jump +2",
         "r1 = r1 + s0",
         "r1 = s2 * r3",
-        "r1 = cos(r0 * r3)",
-        "r3 = cos(r0 * r2)",
+        "if r1 > 0 jump +1",
+        "if r3 > 0 jump +0",
         "r0 = s3 - r3",
         "r1 = s2 + s1"
       ],
-      "score": 3057.0
+      "score": 3274.0
     },
     {
       "instructions": [
@@ -113,14 +89,14 @@
       "disasm": [
         "r2 = r0 - s0",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r0 = r0 + s1",
         "r0 = s3 - r3"
       ],
-      "score": 6957.0
+      "score": 7250.0
     },
     {
       "instructions": [
@@ -135,16 +111,40 @@
       ],
       "code_u64": 16612349151970861901,
       "disasm": [
-        "r2 = cos(r1 * s0)",
+        "if r2 > 0 jump +6",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r2 = r0 + s1",
         "r0 = s3 - r3"
       ],
-      "score": 7329.0
+      "score": 7351.0
+    },
+    {
+      "instructions": [
+        230,
+        138,
+        235,
+        137,
+        167,
+        252,
+        35,
+        77
+      ],
+      "code_u64": 16612349151970861901,
+      "disasm": [
+        "if r2 > 0 jump +6",
+        "r0 = s2 * s0",
+        "if r2 < 0 jump +3",
+        "r0 = s2 * r3",
+        "r2 = r1 * s1",
+        "if r3 < 0 jump +4",
+        "r2 = r0 + s1",
+        "r0 = s3 - r3"
+      ],
+      "score": 7386.0
     },
     {
       "instructions": [
@@ -161,14 +161,14 @@
       "disasm": [
         "r2 = r0 - s0",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r0 = r0 + s1",
         "r0 = s3 - r3"
       ],
-      "score": 7477.0
+      "score": 7512.0
     },
     {
       "instructions": [
@@ -185,14 +185,14 @@
       "disasm": [
         "r2 = r0 - s0",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r0 = r0 + s1",
         "r0 = s3 - r3"
       ],
-      "score": 7523.0
+      "score": 7615.0
     },
     {
       "instructions": [
@@ -209,14 +209,14 @@
       "disasm": [
         "r2 = r0 - s0",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r0 = r0 + s1",
         "r0 = s3 - r3"
       ],
-      "score": 7756.0
+      "score": 7747.0
     },
     {
       "instructions": [
@@ -233,14 +233,14 @@
       "disasm": [
         "r2 = r0 - s0",
         "r0 = s2 * s0",
-        "r2 = cos(s2 * s1)",
+        "if r2 < 0 jump +3",
         "r0 = s2 * r3",
         "r2 = r1 * s1",
-        "r3 = cos(s3 * r2)",
+        "if r3 < 0 jump +4",
         "r0 = r0 + s1",
         "r0 = s3 - r3"
       ],
-      "score": 8201.0
+      "score": 8178.0
     }
   ]
 }
