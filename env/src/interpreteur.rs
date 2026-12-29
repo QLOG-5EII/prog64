@@ -1,4 +1,4 @@
-use crate::{ State,prog::Instruction,prog::OpCode,prog::Dest,prog::Source};
+use crate::{ State,decodeur::Instruction,decodeur::OpCode,decodeur::Dest,decodeur::Source};
 
 /// permet d'executer une instruction
 pub fn exe_inst(inst: Instruction, i : State, r : &mut [f32; 4] ){

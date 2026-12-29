@@ -3,7 +3,7 @@ use rand::{Rng, RngExt};
 use crate::{
     Environment, Score,
     interpreteur::exe_prog,
-    prog::{Instruction, decode_prog},
+    decodeur::{Instruction, decode_prog},
     pcgrng::PCGRng,
 };
 
