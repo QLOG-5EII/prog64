@@ -1,6 +1,6 @@
 use crate::{ State,prog::Instruction,prog::OpCode,prog::Dest,prog::Source};
 
-//#[derive(Debug, Copy, Clone, PartialEq)]
+/// permet d'executer une instruction
 pub fn exe_inst(inst: Instruction, i : State, r : &mut [f32; 4] ){
 
    let source1 : f32;
@@ -48,7 +48,7 @@ pub fn exe_inst(inst: Instruction, i : State, r : &mut [f32; 4] ){
 
 }
 
-//#[derive(Debug, Copy, Clone, PartialEq)]
+///permet d'executer un programme entier 
 pub fn exe_prog(prog_dec : [Instruction;6], i :State )->f32{
 
      let mut r : [f32; 4] = [0.0;4];
@@ -68,7 +68,7 @@ pub fn exe_prog(prog_dec : [Instruction;6], i :State )->f32{
 mod test_interpreteur_inst{
     use super::*;
    #[test]
-   fn exe_inst1() { //add
+   fn exe_inst1() { //verification addition
       let inst1 : Instruction = Instruction{
       op : OpCode::Add,
       src1 : Source::R1,
@@ -84,7 +84,7 @@ mod test_interpreteur_inst{
       assert_eq!(r[0],5.1);
 }
     #[test]
-   fn exe_inst2() {//div par zero 
+   fn exe_inst2() {//verification comportement division par zero 
       let inst2 : Instruction = Instruction{
       op : OpCode::Div,
       src1 : Source::R1,
@@ -101,7 +101,7 @@ mod test_interpreteur_inst{
 }
 
     #[test]
-   fn exe_inst3() { //div normal
+   fn exe_inst3() { //verification division normal
       let inst3 : Instruction = Instruction{
       op : OpCode::Div,
       src1 : Source::R1,
@@ -118,7 +118,7 @@ mod test_interpreteur_inst{
 }
 
     #[test]
-   fn exe_inst4() { //soustraction
+   fn exe_inst4() { //verification soustraction
       let inst4 : Instruction = Instruction{
       op : OpCode::Sub,
       src1 : Source::I2,
@@ -135,7 +135,7 @@ mod test_interpreteur_inst{
 }
 
     #[test]
-   fn exe_inst5() { //verif que les registres non concernes ne soient pas modifier 
+   fn exe_inst5() { //verifie que les registres non concernes ne soient pas modifier 
       let inst5 : Instruction = Instruction{
       op : OpCode::Sub,
       src1 : Source::I2,
@@ -152,7 +152,7 @@ mod test_interpreteur_inst{
 }
 
     #[test]
-   fn exe_inst6() { //multiplication
+   fn exe_inst6() { //verification multiplication
       let inst6 : Instruction = Instruction{
       op : OpCode::Mult,
       src1 : Source::I2,
@@ -173,7 +173,7 @@ mod test_interpreteur_inst{
 mod test_interpreteur_prog{
     use super::*;
    #[test]
-   fn exe_prog1() {
+   fn exe_prog1() { //verification de la bonne execution d'un programme entier
 
       let i :State = [2.0,3.0,4.0,5.0];
     

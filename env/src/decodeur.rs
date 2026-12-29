@@ -1,4 +1,5 @@
 #[derive(Debug, Copy, Clone, PartialEq)]
+/// Liste des operations disponibles
 pub enum OpCode {  //2bits
 
     Add, //00
@@ -9,6 +10,7 @@ pub enum OpCode {  //2bits
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
+/// Sources possibles : registres ou entrées 
 pub enum Source {  //3bits
 
     R0,  //000
@@ -22,6 +24,7 @@ pub enum Source {  //3bits
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
+/// registres ou on stocke les resultats 
 pub enum Dest {  //2bits
 
     R0, //00
@@ -32,6 +35,8 @@ pub enum Dest {  //2bits
 }
 
 #[derive(Debug, Copy, Clone, PartialEq)]
+
+///représentation d'une instruction
 pub struct Instruction { //10bits
 
     pub dst : Dest,
@@ -43,7 +48,7 @@ pub struct Instruction { //10bits
 
 
 
-//Decode l'operation (2bits)
+///Permet de decoder une operation (2bits)
 pub fn decode_op(x:u64)->OpCode{
 
      if  x ==0b00 {
@@ -63,7 +68,7 @@ pub fn decode_op(x:u64)->OpCode{
      }
 }
 
-//Decode l'operation (2bits)
+///Permet de decoder le registre destinataire (2bits)
 pub fn decode_dest(x:u64)->Dest{
 
      if  x ==0b00 {
@@ -83,7 +88,7 @@ pub fn decode_dest(x:u64)->Dest{
      }
 }
 
-//Decode la source (3bits)
+//Permet de decoder la source (3bits)
 pub fn decode_src(x:u64)->Source{
 
      if  x ==0b000 {
@@ -120,15 +125,7 @@ pub fn decode_src(x:u64)->Source{
 
 }
 
-//je verifie pas la taille des champs est bonne car
-//Les valeurs reçues sont supposées valides,
-//les valeurs du else seront a chque fois atteintes que quand on veut cette valeur
-//ex : je n'aurais pas de cas ou j'ai 11111 pour le opcode
-//puisque les masques et les décalages effectués dans decode_inst garantissent que chaque champ respecte sa taille d'encodage.
-// aucune vérification supplémentaire n'est donc necessaire
-
-
-//Decode l'Instruction (10 bits)
+/// Permet de decoder une Instruction (10 bits)
 pub fn decode_inst(x:u64)->Instruction{
 
 let it = x & 0b1111111111;  //exctraction de l'intruction (10 premiers bits)
@@ -159,7 +156,7 @@ return inst;
 
 }
 
-//Decode l'operation (60 bits) 
+///Permet de decoder le programme entier (60 bits) 
 pub fn decode_prog(x:u64)->[Instruction;6]{
 
    //initialisation du tableau qui va stocker toutes les inst du programme
@@ -208,7 +205,7 @@ mod test_decode{
    }
 
 //test de la fonction de deocdage d'instruction 
-// intruction a decoder : Mult R3,R2,R3 
+// intruction a decoder : Mult R3,I2,R3 
        #[test]
      fn decode_inst1() {
         let result = decode_inst(0b1011110011);
@@ -220,7 +217,7 @@ mod test_decode{
    }
 
        #[test]
-     fn decode_prog1() {
+     fn decode_prog1() {//test decodage programme entier
         let result = decode_prog(0b1111_1000101010_0001110011_1111111010_1010001011_0101000110_0000100101);
         assert_eq!(result[0].dst, Dest::R0);
         assert_eq!(result[0].op, OpCode::Add);
