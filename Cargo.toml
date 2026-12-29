@@ -4,3 +4,5 @@ members = ["env", "lgp"]
 
 [workspace.dependencies]
 rand = "0.10.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

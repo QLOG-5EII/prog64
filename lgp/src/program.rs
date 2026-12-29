@@ -1,5 +1,7 @@
+
 use env::{State, pcgrng::PCGRng};
-//use rand::Rng;
+use rand::Rng;
+use rand::RngExt;
 
 // Alias Instruction
 pub type InstructionSize = u8;
@@ -7,12 +9,23 @@ pub type InstructionSize = u8;
 //Max loop
 const MAX_STEPS: usize = 64;
 
+
 #[derive(Debug, Clone, Copy)]
 pub struct Program {
     pub inst: [InstructionSize; 8],
 }
 
 impl Program {
+    pub fn new_random(rng: &mut PCGRng) -> Self {
+        let hi = rng.next_u32() as u64;
+        let lo = rng.next_u32() as u64;
+        return Self::from_u64((hi << 32) | lo);
+    }
+    
+    /*pub fn new_random<R: RngExt>(rng: &mut R) -> Self {
+        Self::from_u64(rng.random())
+    }*/
+    
     pub fn from_u64(code: u64) -> Self {
         Self {
             inst: code.to_be_bytes(),
@@ -23,11 +36,6 @@ impl Program {
         return u64::from_be_bytes(self.inst);
     }
 
-    pub fn new_random(rng: &mut PCGRng) -> Self {
-        let hi = rng.next_u32() as u64;
-        let lo = rng.next_u32() as u64;
-        return Self::from_u64((hi << 32) | lo);
-    }
 
     //dst = b op c
     // Operators:
@@ -104,5 +112,36 @@ impl Program {
         }
         Self::from_u64(bits)
     }
-}
 
+    /// Decode one instruction byte into a human-readable string.
+    pub fn disasm_inst(inst: u8) -> String {
+        let op = (inst >> 6) & 0b11;
+        let dst = (inst >> 4) & 0b11;
+        let b   = (inst >> 2) & 0b11;
+        let c   =  inst       & 0b11;
+
+        // Register naming: r0..r3 are the 4 local registers,
+        // s0..s3 are the 4 state inputs (see exec_inst for the mapping).
+        let reg_b = ["r0", "r1", "s2", "s3"];
+        let reg_c = ["r2", "r3", "s0", "s1"];
+
+        let op_str = match op {
+            0b00 => "+",
+            0b01 => "-",
+            0b10 => "*",
+            0b11 => "cos_mul",
+            _ => unreachable!(),
+        };
+
+        if op == 0b11 {
+            // cos(b*c) — only one operand pair
+            format!("r{} = cos({} * {})", dst, reg_b[b as usize], reg_c[c as usize])
+        } else {
+            format!("r{} = {} {} {}", dst, reg_b[b as usize], op_str, reg_c[c as usize])
+        }
+    }
+
+    pub fn disasm(&self) -> Vec<String> {
+        self.inst.iter().map(|&b| Self::disasm_inst(b)).collect()
+    }
+}
