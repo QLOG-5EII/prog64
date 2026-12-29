@@ -1,14 +1,12 @@
-//retourne une suite de vecteur contenant les indice des meilleur programme
+//retourne une suite de vecteur contenant les indices des meilleurs programmes
 
 pub fn select_best(result_eval: &[f32], nb_selection: usize) -> Vec<usize> {
-
     let mut indices: Vec<usize> = (0..result_eval.len()).collect();
 
     indices.sort_by(|&a, &b| result_eval[b].total_cmp(&result_eval[a]));
 
     indices.into_iter().take(nb_selection).collect()
 }
-
 
 #[cfg(test)]
 mod tests {

@@ -1,11 +1,11 @@
-//! Module de définition des instructions du programme.
+//! Module de définition des instructions du programme
 //!
 //! Ce module définit les opcodes, les registres, les entrées,
-//! les opérandes et la structure Instruction.
-//! Il contient également les tests unitaires associés.
+//! les opérandes et la structure Instruction
+//! Il contient également les tests unitaires associés
 
-///  Définit les opérations disponibles dans le processeur.
-/// Chaque opération est représentée par un opcode codé sur 3 bits.
+///  Définit les opérations disponibles dans le processeur
+/// Chaque opération est représentée par un opcode codé sur 3 bits
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Opcode {
     /// Addition : code binaire 000
@@ -27,19 +27,19 @@ pub enum Opcode {
 }
 
 impl Opcode {
-    /// la fonction choose_opcode convertit une valeur numérique en opcode.
+    /// la fonction choose_opcode convertit une valeur numérique en opcode
     ///
     /// # Arguments
     ///
-    /// * bit_hex : valeur numérique représentant l'opcode (0 à 7).
+    /// * bit_hex : valeur numérique représentant l'opcode (0 à 7)
     ///
     /// # Returns
     ///
-    /// Retourne l'opération correspondante.
+    /// Retourne l'opération correspondante
     ///
     /// # Panics
     ///
-    /// Déclenche une panique si la valeur est supérieure à 7.
+    /// Déclenche une panique si la valeur est supérieure à 7
     pub fn choose_opcode(bit_hex: u8) -> Opcode {
         match bit_hex {
             0 => Opcode::Add,
@@ -71,14 +71,14 @@ pub enum Register {
 
 // choose_opcode pour le chois de l'operation
 impl Register {
-    /// choose_register convertit une valeur numérique en un registre du programme.
+    /// choose_register convertit une valeur numérique en un registre du programme
     ///
     /// Cette fonction permet d'associer une valeur comprise entre 0 et 3
-    /// à l'une des quatre registres disponibles (R0, R1, R2 ou R3).
+    /// à l'une des quatre registres disponibles (R0, R1, R2 ou R3)
     ///
     /// # Arguments
     ///
-    /// * num_registre - Valeur numérique représentant l'indice du registre (0 à 3).
+    /// * num_registre - Valeur numérique représentant l'indice du registre (0 à 3)
     ///
     /// # Returns
     ///
@@ -130,11 +130,11 @@ impl Input {
     /// Convertit une valeur numérique en une entrée du programme.
     ///
     /// Cette fonction permet d'associer une valeur comprise entre 0 et 3
-    /// à l'une des quatre entrées disponibles (I0, I1, I2 ou I3).
+    /// à l'une des quatre entrées disponibles (I0, I1, I2 ou I3)
     ///
     /// # Arguments
     ///
-    /// * num_input - Valeur numérique représentant l'indice de l'entrée (0 à 3).
+    /// * num_input - Valeur numérique représentant l'indice de l'entrée (0 à 3)
     ///
     /// # Returns
     ///
@@ -149,7 +149,7 @@ impl Input {
         }
     }
 
-    /// index_input retourne l'indice numérique correspondant à l'entrée.
+    /// index_input retourne l'indice numérique correspondant à l'entrée
     ///
     /// Cette fonction permet de convertir une entrée (I0, I1, I2 ou I3)
     /// en un indice utilisable pour accéder à une case d'un tableau.
@@ -279,3 +279,5 @@ mod tests {
         assert_eq!(Register::R3.index_registre(), 3);
     }
 }
+
+//Aficher l'instruction
