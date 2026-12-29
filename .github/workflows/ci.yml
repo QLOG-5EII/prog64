@@ -10,6 +10,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Show git status
+        run: git status
+
       - name: Run tests
         run: cargo test --workspace
 
