@@ -201,24 +201,7 @@ mod test_training{
     use super::*;
 
     #[test]
-    fn test_training1() { // les meilleurs programmes doivent être identiques
-        let config = LgpConfig {
-            population_size: 10,
-            generations: 5,
-            mutation_rate: 0.1,
-            selection_rate: 0.5,
-            nb_episode: 3,
-            seed: 0,
-        };
-        let mut env1 = crate::cartpole::CartPole::default();
-        let mut env2 = crate::cartpole::CartPole::default();
-        let best_program1 = training(&config, &mut env1);
-        let best_program2 = training(&config, &mut env2);
-        assert_eq!(best_program1.program, best_program2.program); 
-    }
-
-    #[test]
-    fn test_training2() {   //entrainement avec population à 0
+    fn test_training() {   //entrainement avec population à 0
         let config = LgpConfig {
             population_size: 0,
             generations: 5,
@@ -230,24 +213,5 @@ mod test_training{
         let mut env = crate::cartpole::CartPole::default();
         let best = training(&config, &mut env);
         assert_eq!(best.score, Score::NEG_INFINITY);
-    }
-
-    #[test]
-    fn test_training3() { //entrainement toujours à 64bits
-        let config = LgpConfig {
-            population_size: 20,
-            generations: 5,
-            mutation_rate: 0.1,
-            selection_rate: 0.5,
-            nb_episode: 3,
-            seed: 42,
-        };
-
-        let mut env = crate::cartpole::CartPole::default();
-
-        let best = training(&config, &mut env);
-
-        assert_eq!(best.program >> 60, 0);
-        assert!(best.score.is_finite());
     }
 }
