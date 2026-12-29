@@ -9,8 +9,7 @@ pub type InstructionSize = u8;
 //Max loop
 const MAX_STEPS: usize = 64;
 
-
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Program {
     pub inst: [InstructionSize; 8],
 }
@@ -129,13 +128,14 @@ impl Program {
             0b00 => "+",
             0b01 => "-",
             0b10 => "*",
-            0b11 => "cos_mul",
+            0b11 => "jump",
             _ => unreachable!(),
         };
 
         if op == 0b11 {
-            // cos(b*c) — only one operand pair
-            format!("r{} = cos({} * {})", dst, reg_b[b as usize], reg_c[c as usize])
+            let jump_nb = inst & 0b111;
+            let cmp = if ((inst >> 3) & 0b1) == 1 { "<" } else { ">" };
+            format!("if r{} {} 0 jump +{}", dst, cmp, jump_nb)
         } else {
             format!("r{} = {} {} {}", dst, reg_b[b as usize], op_str, reg_c[c as usize])
         }
@@ -143,5 +143,201 @@ impl Program {
 
     pub fn disasm(&self) -> Vec<String> {
         self.inst.iter().map(|&b| Self::disasm_inst(b)).collect()
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use env::pcgrng::PCGRng;
+
+    #[test]
+    fn from_u64_and_to_u64_roundtrip() {
+        let values = [
+            0u64,
+            1u64,
+            0x0123_4567_89AB_CDEFu64,
+            0x8000_0000_0000_0001u64,
+            u64::MAX,
+        ];
+
+        for &val in &values {
+            let prog = Program::from_u64(val);
+            assert_eq!(prog.to_u64(), val);
+        }
+    }
+
+    #[test]
+    fn from_u64_stores_big_endian_bytes() {
+        let prog = Program::from_u64(0x1122_3344_5566_7788u64);
+        assert_eq!(
+            prog.inst,
+            [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]
+        );
+    }
+
+    #[test]
+    fn new_random_is_deterministic_for_same_seed() {
+        let mut rng1 = PCGRng::seed(42);
+        let mut rng2 = PCGRng::seed(42);
+
+        let p1 = Program::new_random(&mut rng1);
+        let p2 = Program::new_random(&mut rng2);
+
+        assert_eq!(p1, p2);
+    }
+
+    #[test]
+    fn new_random_produces_different_programs_across_steps_and_seeds() {
+        let mut rng_a = PCGRng::seed(1);
+        let mut rng_b = PCGRng::seed(2);
+
+        let a1 = Program::new_random(&mut rng_a);
+        let a2 = Program::new_random(&mut rng_a);
+        let b1 = Program::new_random(&mut rng_b);
+
+        assert_ne!(a1, a2);
+        assert_ne!(a1, b1);
+    }
+
+    fn sample_state() -> State {
+        // state[0]=1.0, state[1]=2.0, state[2]=3.0, state[3]=4.0
+        [1.0, 2.0, 3.0, 4.0]
+    }
+
+    #[test]
+    fn execute_inst_arithmetic_and_operand_mapping() {
+        let state = sample_state();
+        let mut reg = [10.0, 20.0, 5.0, 6.0];
+
+        // op = 0b00 (add), dst = 0 (reg[0]), b = 0b10 (state[2] = 3.0), c = 0b10 (state[0] = 1.0)
+        // inst = (0b00 << 6) | (0b00 << 4) | (0b10 << 2) | 0b10 = 0b00_00_10_10 = 0x0A
+        let jump = Program::execute_inst(0x0A, &mut reg, state);
+        assert_eq!(jump, 0);
+        assert_eq!(reg[0], 4.0);
+
+        // op = 0b01 (sub), dst = 1 (reg[1]), b = 0b01 (reg[1] = 20.0), c = 0b00 (reg[2] = 5.0)
+        // inst = (0b01 << 6) | (0b01 << 4) | (0b01 << 2) | 0b00 = 0b01_01_01_00 = 0x54
+        let jump = Program::execute_inst(0x54, &mut reg, state);
+        assert_eq!(jump, 0);
+        assert_eq!(reg[1], 15.0);
+
+        // op = 0b10 (mul), dst = 2 (reg[2]), b = 0b11 (state[3] = 4.0), c = 0b11 (state[1] = 2.0)
+        // inst = (0b10 << 6) | (0b10 << 4) | (0b11 << 2) | 0b11 = 0b10_10_11_11 = 0xAF
+        let jump = Program::execute_inst(0xAF, &mut reg, state);
+        assert_eq!(jump, 0);
+        assert_eq!(reg[2], 8.0);
+    }
+
+    #[test]
+    fn execute_inst_replaces_non_finite_with_zero() {
+        let state = [f32::MAX, 2.0, 0.0, 0.0];
+        let mut reg = [0.0; 4];
+
+        // op = 0b10 (mul), dst = 0, b = 0b10 (state[2] = 0.0? wait: b=0b10 -> state[2]=0.0, c=0b10 -> state[0]=f32::MAX)
+        // Let's multiply state[0] (f32::MAX) by reg[3] (10.0) -> inf -> clamped to 0.0
+        reg[3] = 10.0;
+        // op = 0b10 (mul), dst = 0, b = 0b10 (state[2] = 0.0), c = 0b01 (reg[3] = 10.0) -> 0.0
+        // Instead use add: state[0] (f32::MAX) + state[0] (f32::MAX) = inf -> 0.0
+        // dst = 1, b = 0b10 (state[2]=0.0), c = 0b10 (state[0]=f32::MAX) -> 0.0
+        // Set b = 0b00 (reg[0]=f32::MAX), c = 0b10 (state[0]=f32::MAX)
+        reg[0] = f32::MAX;
+        // inst = (0b00 << 6) | (0b01 << 4) | (0b00 << 2) | 0b10 = 0b00_01_00_10 = 0x12
+        let jump = Program::execute_inst(0x12, &mut reg, state);
+        assert_eq!(jump, 0);
+        assert_eq!(reg[1], 0.0);
+    }
+
+    #[test]
+    fn execute_inst_conditional_jump_lt_and_gt() {
+        let state = sample_state();
+        let mut reg = [-2.5, 3.0, 0.0, 0.0];
+
+        // op = 0b11, dst = 0 (reg[0] = -2.5), is_lt = 1 (< 0.0), jump_nb = 3
+        // bits: 11 | 00 | 1 | 011 = 0b1100_1011 = 0xCB
+        assert_eq!(Program::execute_inst(0xCB, &mut reg, state), 3);
+
+        // Same instruction when reg[0] > 0.0 -> condition false -> jump 0
+        reg[0] = 1.0;
+        assert_eq!(Program::execute_inst(0xCB, &mut reg, state), 0);
+
+        // op = 0b11, dst = 1 (reg[1] = 3.0), is_lt = 0 (> 0.0), jump_nb = 2
+        // bits: 11 | 01 | 0 | 010 = 0b1101_0010 = 0xD2
+        assert_eq!(Program::execute_inst(0xD2, &mut reg, state), 2);
+
+        // Same instruction when reg[1] < 0.0 -> condition false -> jump 0
+        reg[1] = -1.0;
+        assert_eq!(Program::execute_inst(0xD2, &mut reg, state), 0);
+    }
+
+    #[test]
+    fn execute_prog_skips_instructions_on_jump() {
+        let state = [2.0, 3.0, 5.0, 7.0];
+
+        // inst[0]: add dst=0, b=0b10 (state[2]=5.0), c=0b10 (state[0]=2.0) -> reg[0] = 7.0 (0x0A)
+        // inst[1]: jump if reg[0] > 0.0, jump_nb = 1 -> next pc = (1 + 1 + 1) % 8 = 3 (skips inst[2])
+        //          bits: 11 | 00 | 0 | 001 = 0b1100_0001 = 0xC1
+        // inst[2]: sub dst=0, b=0b00 (reg[0]=7.0), c=0b10 (state[0]=2.0) -> would set reg[0] = 5.0 if executed
+        //          bits: 01 | 00 | 00 | 10 = 0b0100_0010 = 0x42
+        let mut bytes = [0u8; 8];
+        bytes[0] = 0x0A;
+        bytes[1] = 0xC1;
+        bytes[2] = 0x42;
+
+        let prog = Program { inst: bytes };
+        assert_eq!(prog.execute_prog(state), 7.0);
+    }
+
+    #[test]
+    fn execute_prog_terminates_on_max_steps_when_looping() {
+        let state = [1.0, 1.0, 1.0, 1.0];
+
+        // inst[0]: add dst=0, b=0b10 (1.0), c=0b10 (1.0) -> reg[0] = 2.0 (0x0A)
+        // inst[1]: jump if reg[0] > 0.0, jump_nb = 7 -> (1 + 7 + 1) % 8 = 1 (loops on inst[1])
+        //          bits: 11 | 00 | 0 | 111 = 0b1100_0111 = 0xC7
+        let mut bytes = [0u8; 8];
+        bytes[0] = 0x0A;
+        bytes[1] = 0xC7;
+
+        let prog = Program { inst: bytes };
+        assert_eq!(prog.execute_prog(state), 2.0);
+    }
+
+    #[test]
+    fn mutate_respects_probabilities_and_seed_determinism() {
+        let base = Program::from_u64(0x0123_4567_89AB_CDEF);
+
+        let mut rng_zero = PCGRng::seed(123);
+        assert_eq!(base.mutate(&mut rng_zero, 0.0), base);
+
+        let mut rng_all = PCGRng::seed(123);
+        assert_eq!(base.mutate(&mut rng_all, 1.0), Program::from_u64(!base.to_u64()));
+
+        let mut rng_a = PCGRng::seed(999);
+        let mut rng_b = PCGRng::seed(999);
+        assert_eq!(
+            base.mutate(&mut rng_a, 0.25),
+            base.mutate(&mut rng_b, 0.25)
+        );
+    }
+
+    #[test]
+    fn disasm_inst_and_disasm_format_all_ops() {
+        assert_eq!(Program::disasm_inst(0x0A), "r0 = s2 + s0");
+        assert_eq!(Program::disasm_inst(0x54), "r1 = r1 - r2");
+        assert_eq!(Program::disasm_inst(0xAF), "r2 = s3 * s1");
+        assert_eq!(Program::disasm_inst(0xC1), "if r0 > 0 jump +1");
+        assert_eq!(Program::disasm_inst(0xCB), "if r0 < 0 jump +3");
+
+        let prog = Program {
+            inst: [0x0A, 0x54, 0xAF, 0xC1, 0, 0, 0, 0],
+        };
+        let lines = prog.disasm();
+        assert_eq!(lines.len(), 8);
+        assert_eq!(lines[0], "r0 = s2 + s0");
+        assert_eq!(lines[1], "r1 = r1 - r2");
+        assert_eq!(lines[2], "r2 = s3 * s1");
+        assert_eq!(lines[3], "if r0 > 0 jump +1");
     }
 }
