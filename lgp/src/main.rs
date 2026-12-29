@@ -26,6 +26,6 @@ fn main() {
 
 fn main() {
     let mut trainer = Trainer::new();
-    trainer.learn(20);
+    trainer.learn(40);
     trainer.save_to_file("out.json").unwrap();
 }
