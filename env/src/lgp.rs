@@ -26,6 +26,9 @@ pub fn evaluation<E: Environment, R: Rng>(program: &Program, env: &mut E, rng: &
     let prog: [Instruction; 6] = decode_prog(program.program);
     let mut total_score = 0.0;
 
+    if nb_episode == 0 {
+        return 0.0;
+    }
     for _ in 0..nb_episode {
         let mut state = env.reset(rng);
 
@@ -48,7 +51,7 @@ pub fn selection(population: &[Program], selection_rate: f32) -> Vec<Program> {
     }
     let mut selected: Vec<Program> = population.to_vec();
     selected.sort_by(|a, b| b.score.total_cmp(&a.score));
-    selected.truncate(((population.len() as f32 * selection_rate) as usize).max(1));
+    selected.truncate(((population.len() as f32 * selection_rate.clamp(0.0, 1.0)) as usize).max(1));
     selected
 }
 
@@ -71,6 +74,11 @@ pub fn training<E: Environment>(config: &LgpConfig, env: &mut E) -> Program
 {
     let mut rng = PCGRng::seed(config.seed);
     let mut population: Vec<Program> = (0..config.population_size).map(|_| Program { program: rng.random::<u64>() & ((1u64 << 60) - 1), score: 0.0 }).collect();
+        
+    if config.population_size == 0 || config.generations == 0 {
+        return Program { program: 0, score: Score::NEG_INFINITY };
+    }
+
     let mut best = Program {program: population[0].program, score: Score::NEG_INFINITY};
 
     for generation in 0..config.generations {
@@ -82,7 +90,7 @@ pub fn training<E: Environment>(config: &LgpConfig, env: &mut E) -> Program
         if selected[0].score > best.score {
             best = selected[0];
         }
-        println!("Generation {}: Best program: {:060b}, score: {}", generation, best.program, best.score);
+        println!("Generation {}: Best program: {:060b}, score: {}", generation+1, best.program, best.score);
         
         //copie des programmes selectionnés
         let mut new_p: Vec<Program> = selected.clone();
@@ -178,6 +186,14 @@ mod test_lgp{
         assert_eq!(score1, score2);         
     }
 
+    #[test]
+    fn test_evaluation3() { //evaluation avec 0 episode
+        let program = Program {program: 0b1010, score: 0.0};
+        let mut rng = PCGRng::seed(0);
+        let mut env = CartPole::default();
+        let score = evaluation(&program, &mut env, &mut rng, 0);
+        assert_eq!(score, 0.0);
+    }
 }
 
 #[cfg(test)]
@@ -199,5 +215,39 @@ mod test_training{
         let best_program1 = training(&config, &mut env1);
         let best_program2 = training(&config, &mut env2);
         assert_eq!(best_program1.program, best_program2.program); 
+    }
+
+    #[test]
+    fn test_training2() {   //entrainement avec population à 0
+        let config = LgpConfig {
+            population_size: 0,
+            generations: 5,
+            mutation_rate: 0.1,
+            selection_rate: 0.5,
+            nb_episode: 3,
+            seed: 0,
+        };
+        let mut env = crate::cartpole::CartPole::default();
+        let best = training(&config, &mut env);
+        assert_eq!(best.score, Score::NEG_INFINITY);
+    }
+
+    #[test]
+    fn test_training3() { //entrainement toujours à 64bits
+        let config = LgpConfig {
+            population_size: 20,
+            generations: 5,
+            mutation_rate: 0.1,
+            selection_rate: 0.5,
+            nb_episode: 3,
+            seed: 42,
+        };
+
+        let mut env = crate::cartpole::CartPole::default();
+
+        let best = training(&config, &mut env);
+
+        assert_eq!(best.program >> 60, 0);
+        assert!(best.score.is_finite());
     }
 }

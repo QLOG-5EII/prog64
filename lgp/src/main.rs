@@ -1,10 +1,36 @@
-use env::{cartpole::CartPole, Environment, pcgrng::PCGRng,prog::decode_prog,prog::Instruction,interpreteur::exe_prog};
-use rand::{TryRng};
+use env::{
+    cartpole::CartPole, 
+//    Environment, 
+    pcgrng::PCGRng,
+//    prog::decode_prog,
+//    prog::Instruction,
+//    interpreteur::exe_prog,
+    lgp::LgpConfig,
+    lgp::training,
+};
+
+//use rand::{TryRng};
+
 fn main() {
     let seed = 1;
-    let mut rng = PCGRng::seed(seed);
+    let mut _rng = PCGRng::seed(seed);
+
+    let config = LgpConfig {
+        population_size: 50,
+        generations: 50,
+        mutation_rate: 0.01,
+        selection_rate: 0.5,
+        nb_episode: 10,
+        seed,
+    };
+
     let mut env = CartPole::default();
-    let mut total_reward = 0.0;
+
+    let best = training(&config, &mut env);
+
+    println!("Best program: {:060b}, score: {}", best.program, best.score);
+
+/*  let mut total_reward = 0.0;
 
     let mut etat_init = env.reset(&mut rng);
 
@@ -23,5 +49,5 @@ fn main() {
         }
     }
 
-    println!("Total reward: {}", total_reward)
+    println!("Total reward: {}", total_reward)*/
 }
