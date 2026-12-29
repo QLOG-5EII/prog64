@@ -13,11 +13,11 @@ use env::{
 
 fn main() {
     let seed = 1;
-    let mut _rng = PCGRng::seed(seed);
+    //let mut rng = PCGRng::seed(seed);
 
     let config = LgpConfig {
         population_size: 50,
-        generations: 50,
+        generations: 20,
         mutation_rate: 0.01,
         selection_rate: 0.5,
         nb_episode: 10,
@@ -28,7 +28,7 @@ fn main() {
 
     let best = training(&config, &mut env);
 
-    println!("Best program: {:060b}, score: {}", best.program, best.score);
+    println!("Final best program: {:060b}, score: {}", best.program, best.score);
 
 /*  let mut total_reward = 0.0;
 

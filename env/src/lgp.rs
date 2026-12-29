@@ -13,6 +13,7 @@ pub struct Program {
     pub score: Score,
 }
 
+// Configuration for the LGP training process
 pub struct LgpConfig {
     pub population_size: usize,
     pub generations: usize,
@@ -22,6 +23,7 @@ pub struct LgpConfig {
     pub seed: u64,
 }
 
+// Evaluation d'un programme sur un environnement donné sur un certain nombre d'épisodes
 pub fn evaluation<E: Environment, R: Rng>(program: &Program, env: &mut E, rng: &mut R, nb_episode: usize) -> Score {
     let prog: [Instruction; 6] = decode_prog(program.program);
     let mut total_score = 0.0;
@@ -42,9 +44,11 @@ pub fn evaluation<E: Environment, R: Rng>(program: &Program, env: &mut E, rng: &
             }
         }
     }
-    total_score/(nb_episode as Score)
+    total_score/(nb_episode as Score) //moyenne des scores sur les épisodes
 }
 
+// Selection des meilleurs programmes dans une population donnée,
+// en fonction de leur score, et en conservant un certain pourcentage de la population.
 pub fn selection(population: &[Program], selection_rate: f32) -> Vec<Program> {
     if population.is_empty() {
         return Vec::new();
@@ -55,6 +59,7 @@ pub fn selection(population: &[Program], selection_rate: f32) -> Vec<Program> {
     selected
 }
 
+// Mutation d'un programme donné, en inversant aléatoirement certains bits du programme
 pub fn mutation<R: Rng>(program: &Program, rng: &mut R, mutation_rate: f64) -> Program
 {
     let mut new_program = program.program;
@@ -70,6 +75,7 @@ pub fn mutation<R: Rng>(program: &Program, rng: &mut R, mutation_rate: f64) -> P
 }
 
 
+// Entraînement d'une population de programmes sur un environnement donné
 pub fn training<E: Environment>(config: &LgpConfig, env: &mut E) -> Program
 {
     let mut rng = PCGRng::seed(config.seed);
