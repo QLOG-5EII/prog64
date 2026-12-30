@@ -1,6 +1,6 @@
 
+use crate::config::{MUTATION_RATE, POPULATION_SIZE, SPARSE_PROB};
 use crate::program::Program;
-use crate::program::InstructionSize;
 use env::cartpole::CartPole;
 use env::pcgrng::PCGRng;
 use env::Score;
@@ -27,7 +27,7 @@ struct SaveFile {
     programs: Vec<ProgramRecord>,
 }
 
-const N: usize = 10;// Nb of programs in a batch
+const N: usize = POPULATION_SIZE; // Nb of programs in a batch
 
 pub struct Trainer {
     pub sparse_prob: f32,
@@ -41,7 +41,7 @@ impl Trainer {
     pub fn new() -> Self {
         let mut rng = PCGRng::seed(0);
         Self {
-            sparse_prob: 0.2,
+            sparse_prob: SPARSE_PROB,
             programs_scores: std::array::from_fn(|_| (Program::new_random(&mut rng), 0.0)),
         }
     }
@@ -78,17 +78,31 @@ impl Trainer {
         for i in 0..m{
             // clone/copy the best program from the end, then mutate it
             let best = self.programs_scores[N - 1 - i].0.clone();
-            self.programs_scores[i].0 = best.mutate(&mut rng, 0.05);
+            self.programs_scores[i].0 = best.mutate(&mut rng, MUTATION_RATE);
             self.programs_scores[i].1 = 0.0;// Reset the score
         }
     }
     
     // Trains the programs nb_iter times of training steps
     pub fn learn(&mut self, nb_iter: u32){
-            for _ in 0..nb_iter{
-                self.launch();
-                self.sparse();
+        if nb_iter == 0 {
+            return;
+        }
+        self.launch();
+        for _ in 1..nb_iter {
+            self.sparse();
+            self.launch();
+        }
+        if let Some((best_prog, best_score)) = self
+            .programs_scores
+            .iter()
+            .max_by(|a, b| a.1.total_cmp(&b.1))
+        {
+            println!("Best score: {best_score} (u64: {:#018X})", best_prog.to_u64());
+            for (i, line) in best_prog.disasm().iter().enumerate() {
+                println!("  {i}: {line}");
             }
+        }
     }
 
     pub fn save_to_file(&self, filename: &str) -> std::io::Result<()> {
@@ -124,6 +138,7 @@ impl Trainer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::program::InstructionSize;
     use std::fs;
 
     /////////////////
@@ -134,7 +149,7 @@ mod tests {
     // Makes sure that the sparse_prob is set to 0.2.
     fn new_sets_sparse_prob() {
         let t = Trainer::new();
-        assert!((t.sparse_prob - 0.2).abs() < f32::EPSILON);
+        assert!((t.sparse_prob - SPARSE_PROB).abs() < f32::EPSILON);
     }
 
     #[test]
@@ -278,17 +293,12 @@ mod tests {
     ///////////
 
     #[test]
-    // Makes sure that learn(1) runs launch() and sparse()
+    // Makes sure that learn(1) evaluates all programs and leaves non-zero scores
     fn learn_one_iteration_runs_launch_and_sparse() {
         let mut t = Trainer::new();
         t.learn(1);
-        // After one learn(), the bottom sparse_prob fraction should be reset to 0.
-        let m = (t.sparse_prob * N as f32) as usize;
-        for i in 0..m {
-            assert_eq!(
-                t.programs_scores[i].1, 0.0,
-                "slot {i} should be reset after learn(1)"
-            );
+        for (i, (_, score)) in t.programs_scores.iter().enumerate() {
+            assert!(*score > 0.0, "slot {i} should have non-zero score after learn(1)");
         }
         // And the population size must be preserved.
         assert_eq!(t.programs_scores.len(), N);
@@ -316,7 +326,7 @@ mod tests {
             serde_json::from_str(&contents).expect("Saved file should be valid JSON");
 
         assert_eq!(parsed["n"], N);
-        assert!((parsed["sparse_prob"].as_f64().unwrap() - 0.2).abs() < 1e-6);
+        assert!((parsed["sparse_prob"].as_f64().unwrap() - SPARSE_PROB as f64).abs() < 1e-6);
 
         let programs = parsed["programs"].as_array().expect("programs should be an array");
         assert_eq!(programs.len(), N, "saved program count should equal N");
