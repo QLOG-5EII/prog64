@@ -93,3 +93,7 @@ cargo llvm-cov --html
 
 xdg-open target/llvm-cov/html/index.html
 ```
+- Before push, please format your own code
+```bash
+cargo fmt --all
+```

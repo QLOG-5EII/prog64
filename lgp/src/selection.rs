@@ -38,3 +38,122 @@ impl SelectionStrategy for TopProportionSelection {
         slice[rng.random_range(0..slice.len())]
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use env::pcgrng::PCGRng;
+
+    #[test]
+    fn tournament_selection_returns_valid_index() {
+        let scores = vec![10.0, 20.0, 30.0, 40.0, 50.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TournamentSelection { k: 3 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert!(selected < scores.len());
+    }
+
+    #[test]
+    fn tournament_selection_with_k_one() {
+        let scores = vec![10.0, 20.0, 30.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TournamentSelection { k: 1 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert!(selected < scores.len());
+    }
+
+    #[test]
+    fn tournament_selection_prefers_higher_scores() {
+        let scores = vec![10.0, 20.0, 30.0, 1000.0];
+        let strategy = TournamentSelection { k: 100 };
+        let mut rng = PCGRng::seed(42);
+
+        for _ in 0..100 {
+            let selected = strategy.select_parent(&scores, &mut rng);
+            assert!(selected < scores.len());
+            assert!(scores[selected] >= 10.0);
+        }
+    }
+
+    #[test]
+    fn tournament_selection_handles_equal_scores() {
+        let scores = vec![10.0, 10.0, 10.0, 10.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TournamentSelection { k: 3 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert!(selected < scores.len());
+    }
+
+    #[test]
+    fn top_proportion_selection_returns_valid_index() {
+        let scores = vec![10.0, 20.0, 30.0, 40.0, 50.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TopProportionSelection { p: 0.5 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert!(selected < scores.len());
+    }
+
+    #[test]
+    fn top_proportion_selection_selects_only_from_top_candidates() {
+        let scores = vec![10.0, 20.0, 30.0, 40.0, 50.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TopProportionSelection { p: 0.4 };
+
+        for _ in 0..100 {
+            let selected = strategy.select_parent(&scores, &mut rng);
+            assert!(selected == 3 || selected == 4);
+        }
+    }
+
+    #[test]
+    fn top_proportion_selection_with_full_population() {
+        let scores = vec![10.0, 20.0, 30.0, 40.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TopProportionSelection { p: 1.0 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert!(selected < scores.len());
+    }
+
+    #[test]
+    fn top_proportion_selection_with_small_proportion() {
+        let scores = vec![10.0, 20.0, 30.0, 40.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TopProportionSelection { p: 0.01 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert_eq!(selected, 3);
+    }
+
+    #[test]
+    fn top_proportion_selection_with_zero_proportion() {
+        let scores = vec![10.0, 20.0, 30.0, 40.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TopProportionSelection { p: 0.0 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert_eq!(selected, 3);
+    }
+
+    #[test]
+    fn top_proportion_selection_with_equal_scores() {
+        let scores = vec![10.0, 10.0, 10.0, 10.0];
+        let mut rng = PCGRng::seed(42);
+        let strategy = TopProportionSelection { p: 0.5 };
+
+        let selected = strategy.select_parent(&scores, &mut rng);
+
+        assert!(selected < scores.len());
+    }
+}

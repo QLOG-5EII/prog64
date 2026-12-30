@@ -33,11 +33,7 @@ impl Program {
 
         // Clear the bits beyond the new length
         let active_bits = (len * config::INSTRUCTION_BITS as usize) as u32;
-        let active_mask = if active_bits >= 64 {
-            u64::MAX
-        } else {
-            (1u64 << active_bits) - 1
-        };
+        let active_mask = (1u64 << active_bits) - 1;
         self.genome &= active_mask;
         self.len = len;
     }
@@ -175,6 +171,23 @@ mod tests {
     use crate::program::config::{INSTRUCTION_BITS, PROGRAM_LEN};
     use env::pcgrng::PCGRng;
 
+    struct FailOnWrite {
+        writes: usize,
+        fail_at: usize,
+    }
+
+    impl fmt::Write for FailOnWrite {
+        fn write_str(&mut self, _: &str) -> fmt::Result {
+            self.writes += 1;
+
+            if self.writes == self.fail_at {
+                Err(fmt::Error)
+            } else {
+                Ok(())
+            }
+        }
+    }
+
     #[test]
     fn execute_matches_hand_decoded_example() {
         let instructions = [
@@ -306,19 +319,22 @@ mod tests {
     fn random_operands_cover_inputs_and_registers() {
         let mut rng = PCGRng::seed(2);
         let (mut inputs, mut regs) = (0, 0);
+
         for _ in 0..1_000 {
             match random_operand(&mut rng) {
                 Operand::Input(i) => {
                     assert!(i < config::NUM_INPUTS);
-                    inputs += 1
+                    inputs += 1;
                 }
                 Operand::Register(r) => {
                     assert!(r < config::NUM_REGISTERS);
-                    regs += 1
+                    regs += 1;
                 }
             }
         }
-        assert!(inputs > 400 && regs > 400, "inputs {inputs}, regs {regs}");
+
+        assert!(inputs > 400, "Not enough inputs generated: {inputs}");
+        assert!(regs > 400, "Not enough registers generated: {regs}");
     }
 
     // ---------- mutate ----------
@@ -423,5 +439,61 @@ mod tests {
             p.genome()
         );
         assert_eq!(p.to_string(), expected);
+    }
+
+    #[test]
+    fn set_len_keeps_only_active_bits() {
+        let mut p = Program {
+            genome: u64::MAX,
+            len: 1,
+        };
+
+        p.set_len(PROGRAM_LEN);
+
+        let active_bits = PROGRAM_LEN * INSTRUCTION_BITS as usize;
+        let expected_mask = (1u64 << active_bits) - 1;
+
+        assert_eq!(p.len(), PROGRAM_LEN);
+        assert_eq!(p.genome(), expected_mask);
+    }
+
+    #[test]
+    fn mutate_dont_do_when_program_has_zero_length() {
+        let mut rng = PCGRng::seed(9);
+
+        let mut p = Program {
+            genome: 0x1234_5678,
+            len: 0,
+        };
+
+        let original_genome = p.genome();
+
+        p.mutate(&mut rng);
+
+        assert_eq!(p.genome(), original_genome);
+        assert_eq!(p.len(), 0);
+    }
+
+    #[test]
+    fn mask_full_width() {
+        let bits_per_instruction = INSTRUCTION_BITS as usize;
+
+        // Find the smallest length that covers at least 64 bits.
+        let len = (64 + bits_per_instruction - 1) / bits_per_instruction;
+
+        assert_eq!(active_mask(len), u64::MAX);
+    }
+
+    #[test]
+    fn display_format_errors() {
+        use std::fmt::Write;
+
+        let p = Program::from_instructions(&sample_instructions());
+
+        for fail_at in 1..100 {
+            let mut writer = FailOnWrite { writes: 0, fail_at };
+
+            let _ = write!(&mut writer, "{}", p);
+        }
     }
 }

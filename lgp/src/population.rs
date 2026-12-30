@@ -13,6 +13,19 @@ pub struct Population<S: SelectionStrategy, M: MutationStrategy> {
     mutation: M,
 }
 
+fn print_perfect_programs(programs: &[Program], scores: &[Score], generation: usize) {
+    for (i, &score) in scores.iter().enumerate() {
+        if score >= 500.0 {
+            let program = programs[i];
+
+            println!("===============================");
+            println!("All programs that hit 500 points in generation {generation}:");
+            println!("Program[{i}] = {program}");
+            println!("Score = {score}");
+        }
+    }
+}
+
 impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
     pub fn new(
         population_size: usize,
@@ -144,17 +157,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
             );
 
             if g == generations - 1 {
-                // Print all programs that hit 500 points
-                for (i, &score) in scores.iter().enumerate() {
-                    if score >= 500.0 {
-                        let program = self.programs[i];
-                        println!("===============================");
-                        println!("All programs that hit 500 points in generation {g}:");
-                        println!("Program[{i}] = {program}");
-                        println!("Score = {score}");
-                    }
-                }
-
+                print_perfect_programs(&self.programs, &scores, g);
                 return;
             }
             self.reproduce(&scores, rng);
@@ -172,5 +175,290 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         }
 
         self.programs[best_idx]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use crate::mutation::{BitFlipRate, MutationStrategy, SingleBitFlip};
+    use crate::program::Program;
+    use crate::selection::{SelectionStrategy, TournamentSelection};
+
+    use env::cartpole::CartPole;
+    use env::pcgrng::PCGRng;
+
+    use rand::Rng;
+    use std::cell::Cell;
+
+    // ==== HELERS ====
+    struct FixedSelection {
+        index: usize,
+    }
+
+    impl SelectionStrategy for FixedSelection {
+        fn select_parent(&self, _scores: &[Score], _rng: &mut impl Rng) -> usize {
+            self.index
+        }
+    }
+
+    /// Counts number of mutations
+    struct CountingMutation {
+        calls: Cell<usize>,
+    }
+
+    impl CountingMutation {
+        fn new() -> Self {
+            Self {
+                calls: Cell::new(0),
+            }
+        }
+    }
+
+    impl MutationStrategy for CountingMutation {
+        fn mutate(&self, _program: &mut Program, _rng: &mut impl Rng) {
+            self.calls.set(self.calls.get() + 1);
+        }
+    }
+
+    /// Creates a population
+    fn make_population(
+        programs: Vec<Program>,
+        elite_size: usize,
+        selection_index: usize,
+    ) -> Population<FixedSelection, CountingMutation> {
+        let population_size = programs.len();
+
+        Population {
+            programs,
+            population_size,
+            elite_size,
+            selection: FixedSelection {
+                index: selection_index,
+            },
+            mutation: CountingMutation::new(),
+        }
+    }
+
+    /// Creates a program with known genome
+    fn make_program(genome: u64) -> Program {
+        Program::from_genome(genome, 1)
+    }
+
+    // Contructor and getter tests
+    #[test]
+    fn create_population() {
+        let mut rng = PCGRng::seed(42);
+
+        let population = Population::new(
+            10,
+            2,
+            TournamentSelection { k: 3 },
+            BitFlipRate { p: 0.0 },
+            &mut rng,
+        );
+
+        assert_eq!(population.population_size(), 10);
+        assert_eq!(population.elite_size(), 2);
+        assert_eq!(population.programs().len(), 10);
+    }
+
+    #[test]
+    fn getter_strategy() {
+        let mut rng = PCGRng::seed(42);
+
+        let population = Population::new(
+            5,
+            1,
+            TournamentSelection { k: 4 },
+            BitFlipRate { p: 0.25 },
+            &mut rng,
+        );
+
+        assert_eq!(population.selection().k, 4);
+        assert!((population.mutation().p - 0.25).abs() < f32::EPSILON);
+    }
+
+    // Evaluation test
+    #[test]
+    fn evaluate_test() {
+        let mut rng = PCGRng::seed(42);
+
+        let population = Population::new(
+            5,
+            1,
+            TournamentSelection { k: 2 },
+            BitFlipRate { p: 0.0 },
+            &mut rng,
+        );
+
+        let mut env = CartPole::default();
+
+        let scores = population.evaluate(&mut env, &mut rng);
+
+        assert_eq!(scores.len(), population.population_size());
+
+        for score in scores {
+            assert!(score >= 1.0);
+            assert!(score <= 500.0);
+        }
+    }
+
+    // Reproduction tests
+
+    #[test]
+    fn reproduce_test() {
+        let programs = vec![make_program(1), make_program(2), make_program(3)];
+
+        let mut population = make_population(programs.clone(), 1, 0);
+        let mut rng = PCGRng::seed(42);
+
+        // Program 2 has the highest score
+        let scores = vec![10.0, 30.0, 20.0];
+
+        population.reproduce(&scores, &mut rng);
+
+        // Population size unchanged
+        assert_eq!(population.programs().len(), 3);
+
+        // Best program is elite
+        assert_eq!(population.programs()[0].genome(), programs[1].genome());
+
+        // Remaining individuals come from parent 0
+        assert_eq!(population.programs()[1].genome(), programs[0].genome());
+
+        assert_eq!(population.programs()[2].genome(), programs[0].genome());
+
+        // Two children from mutation
+        assert_eq!(population.mutation.calls.get(), 2);
+    }
+
+    #[test]
+    fn reproduce_with_zero_elites() {
+        let programs = vec![make_program(1), make_program(2), make_program(3)];
+
+        // Select parent 2
+        let mut population = make_population(programs.clone(), 0, 2);
+        let mut rng = PCGRng::seed(42);
+
+        let scores = vec![10.0, 30.0, 20.0];
+
+        population.reproduce(&scores, &mut rng);
+
+        assert_eq!(population.programs().len(), 3);
+
+        // All children come from parent 2
+        for program in population.programs() {
+            assert_eq!(program.genome(), programs[2].genome());
+        }
+
+        assert_eq!(population.mutation.calls.get(), 3);
+    }
+
+    #[test]
+    fn reproduce_when_every_program_is_elite() {
+        let programs = vec![make_program(1), make_program(2), make_program(3)];
+
+        let mut population = make_population(programs, 3, 0);
+        let mut rng = PCGRng::seed(42);
+
+        let scores = vec![10.0, 30.0, 20.0];
+
+        population.reproduce(&scores, &mut rng);
+
+        assert_eq!(population.programs().len(), 3);
+
+        // Expected ranking: program 2, program 3, program 1.
+        assert_eq!(population.programs()[0].genome(), 2);
+        assert_eq!(population.programs()[1].genome(), 3);
+        assert_eq!(population.programs()[2].genome(), 1);
+
+        // No offspring were created, so mutation was never called.
+        assert_eq!(population.mutation.calls.get(), 0);
+    }
+
+    // Evolution
+    #[test]
+    fn run_evolution_test() {
+        let programs = vec![
+            make_program(1),
+            make_program(2),
+            make_program(3),
+            make_program(4),
+        ];
+
+        let mut population = make_population(programs, 1, 0);
+
+        let mut env = CartPole::default();
+        let mut rng = PCGRng::seed(42);
+
+        population.run_evolution(&mut env, &mut rng, 3);
+
+        assert_eq!(population.programs().len(), 4);
+
+        assert_eq!(population.mutation.calls.get(), 6);
+    }
+
+    #[test]
+    fn run_evolution_with_0_generations() {
+        let programs = vec![make_program(1), make_program(2)];
+
+        let mut population = make_population(programs, 1, 0);
+
+        let mut env = CartPole::default();
+        let mut rng = PCGRng::seed(42);
+
+        population.run_evolution(&mut env, &mut rng, 0);
+
+        assert_eq!(population.programs().len(), 2);
+        assert_eq!(population.mutation.calls.get(), 0);
+    }
+
+    #[test]
+    fn best_program_test() {
+        let programs = vec![make_program(1), make_program(2), make_program(3)];
+
+        let population = make_population(programs, 1, 0);
+
+        let mut env1 = CartPole::default();
+        let mut rng1 = PCGRng::seed(42);
+
+        let scores = population.evaluate(&mut env1, &mut rng1);
+
+        let mut expected_idx = 0;
+
+        for i in 1..scores.len() {
+            if scores[i] > scores[expected_idx] {
+                expected_idx = i;
+            }
+        }
+
+        let expected_genome = population.programs()[expected_idx].genome();
+
+        let mut env2 = CartPole::default();
+        let mut rng2 = PCGRng::seed(42);
+
+        let best = population.best_program(&mut env2, &mut rng2);
+
+        assert_eq!(best.genome(), expected_genome);
+    }
+
+    #[test]
+    fn print_perfect_programs_when_score_is_500() {
+        let programs = vec![Program::from_genome(1, 1), Program::from_genome(2, 1)];
+
+        let scores = vec![500.0, 100.0];
+
+        print_perfect_programs(&programs, &scores, 2);
+    }
+
+    #[test]
+    fn print_perfect_programs_when_no_score_reaches_500() {
+        let programs = vec![Program::from_genome(1, 1), Program::from_genome(2, 1)];
+
+        let scores = vec![100.0, 450.0];
+
+        print_perfect_programs(&programs, &scores, 2);
     }
 }
