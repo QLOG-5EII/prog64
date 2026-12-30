@@ -1,6 +1,9 @@
 use std::convert::Infallible;
 
-use rand::{TryRng, rand_core::utils::{fill_bytes_via_next_word, next_u64_via_u32}};
+use rand::{
+    TryRng,
+    rand_core::utils::{fill_bytes_via_next_word, next_u64_via_u32},
+};
 
 pub struct PCGRng {
     state: u64,
@@ -29,9 +32,10 @@ impl PCGRng {
             .wrapping_mul(6364136223846793005u64)
             .wrapping_add(self.inc | 1);
         // Calculate output function (XSH RR), uses old state for max ILP
-        let xorshifted = ((oldstate >> 18u32) ^ oldstate) >> 27u32;
-        let rot = oldstate >> 59u32;
-        ((xorshifted >> rot) | (xorshifted << ((-(rot as i64)) & 31))) as u32
+        let xorshifted = (((oldstate >> 18u32) ^ oldstate) >> 27u32) as u32;
+        let rot = (oldstate >> 59u32) as u32;
+
+        xorshifted.rotate_right(rot)
     }
 }
 
@@ -47,6 +51,6 @@ impl TryRng for PCGRng {
     }
 
     fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
-      fill_bytes_via_next_word(dst, || { Ok(self.next_u32()) })
+        fill_bytes_via_next_word(dst, || Ok(self.next_u32()))
     }
 }

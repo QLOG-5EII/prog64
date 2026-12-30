@@ -1,14 +1,17 @@
 use rand::Rng;
 
 pub mod cartpole;
+pub mod decodeur;
+pub mod interpreteur;
+pub mod lgp;
 pub mod pcgrng;
 
 /// The [Score] is the value representing the performances of
 /// a [Program] on an episode (or various episodes).
 pub type Score = f32;
 
-/// The [State] are 4 values that represent the current state 
-/// of an environment. 
+/// The [State] are 4 values that represent the current state
+/// of an environment.
 pub type State = [f32; 4];
 
 pub trait Environment {
