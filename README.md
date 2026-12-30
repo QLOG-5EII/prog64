@@ -61,6 +61,12 @@ Ils se règlent dans la structure `LgpConfig`, dans le `main`.
 | `cartpole.rs` | environnement CartPole |
 | `pcgrng.rs` | générateur pseudo-aléatoire PCG32 |
 
+## Fonctionnalités supplémentaires 
+
+- Entraînement déterministe : deux entraînements avec la même graine et les mêmes paramètres retournent le même programme et le même score. Ce comportement est vérifié par un test d'intégration.
+- Hyperparamètres configurables : les paramètres d'entraînement sont modifiables via la structure LgpConfig.
+
+
 ## Licence
 
 MIT, voir le fichier [LICENSE](LICENSE).
