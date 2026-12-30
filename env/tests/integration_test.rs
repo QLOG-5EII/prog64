@@ -1,8 +1,9 @@
 use env::cartpole::CartPole;
-use env::lgp::{training, LgpConfig};
+use env::lgp::{LgpConfig, training};
 
 #[test]
-fn test_lgp() { //l'entrainement ne dépasse pas 60bits
+fn test_lgp() {
+    //l'entrainement ne dépasse pas 60bits
     let config = LgpConfig {
         population_size: 20,
         generations: 5,
@@ -20,7 +21,8 @@ fn test_lgp() { //l'entrainement ne dépasse pas 60bits
 }
 
 #[test]
-fn test_training1() { // les meilleurs programmes doivent être identiques
+fn test_training1() {
+    // les meilleurs programmes doivent être identiques
     let config = LgpConfig {
         population_size: 10,
         generations: 5,
@@ -34,6 +36,6 @@ fn test_training1() { // les meilleurs programmes doivent être identiques
     let best_program1 = training(&config, &mut env1);
     let best_program2 = training(&config, &mut env2);
 
-    assert_eq!(best_program1.program, best_program2.program); 
+    assert_eq!(best_program1.program, best_program2.program);
     assert_eq!(best_program1.score, best_program2.score);
 }
