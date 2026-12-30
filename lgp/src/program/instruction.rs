@@ -1,3 +1,5 @@
+//! Instruction representation and manipulation
+
 use super::config::{DST_BITS, OPCODE_BITS, OPERAND_BITS, OPERAND_INDEX_BITS};
 use std::fmt;
 
@@ -36,7 +38,7 @@ pub struct Instruction {
 }
 
 impl OpCode {
-    /// Every opcode, ordered by its bit value: ALL[i].to_bits() == i
+    /// Every opcode, adressed in LUT
     pub const ALL: [OpCode; 8] = [
         Self::Add,      // 0
         Self::Subtract, // 1
@@ -53,8 +55,8 @@ impl OpCode {
         Self::ALL[index]
     }
 
-    pub fn to_bits(self) -> u16 {
-        self as u16
+    pub fn to_bits(self) -> u8 {
+        self as u8
     }
 
     pub fn to_mnemonic(self) -> &'static str {
@@ -204,13 +206,10 @@ mod tests {
         assert_eq!(OpCode::from_mnemonic("MOM"), None);
     }
 
-
     /// Test display
     #[test]
     fn display_instruction() {
         let instr = Instruction::new(OpCode::Add, 0, Operand::Input(0), Operand::Register(1));
         assert_eq!(format!("{}", instr), "r0 = ADD(in[0], r1)");
-    }   
-
-    
+    }
 }

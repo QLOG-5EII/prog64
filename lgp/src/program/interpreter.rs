@@ -1,3 +1,5 @@
+//! Interpreter for executing a sequence of instructions on input data
+
 use super::config::NUM_REGISTERS;
 use super::instruction::{Instruction, OpCode, Operand};
 
@@ -96,23 +98,22 @@ mod tests {
     }
 
     #[test]
-    fn divide_and_ln(){
+    fn divide_and_ln() {
         let program = [
             // divide 10 by 2, write to reg 0
             Instruction::new(OpCode::Divide, 0, Operand::Input(0), Operand::Input(1)),
             // ln of 5, write to reg 1
             Instruction::new(OpCode::Ln, 0, Operand::Register(0), Operand::Input(2)),
         ];
-        assert_eq!(run(&program, &[10.0, 2.0, 0.0, 0.0]), (10.0_f32/ 2.0).ln());
+        assert_eq!(run(&program, &[10.0, 2.0, 0.0, 0.0]), (10.0_f32 / 2.0).ln());
     }
 
     #[test]
-    fn exp_and_min(){
+    fn exp_and_min() {
         let program = [
             Instruction::new(OpCode::Exp, 0, Operand::Input(0), Operand::Input(1)),
             Instruction::new(OpCode::Min, 1, Operand::Register(0), Operand::Input(2)),
         ];
         assert_eq!(run(&program, &[2.0, 3.0, 5.0, 0.0]), 2.0_f32.exp());
     }
-
 }

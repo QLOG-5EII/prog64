@@ -299,9 +299,7 @@ mod tests {
             }
             lens_seen[p.len()] = true;
         }
-        assert!(
-            lens_seen[1..].iter().all(|&s| s)
-        );
+        assert!(lens_seen[1..].iter().all(|&s| s));
     }
 
     #[test]
@@ -391,7 +389,7 @@ mod tests {
     #[test]
     fn mutate_length_respects_bounds() {
         let mut rng = PCGRng::seed(7);
-        for _ in 0..100  {
+        for _ in 0..100 {
             let mut short = Program::from_genome(0, 1);
             short.mutate_length(&mut rng);
             assert!(short.len() <= 2);
