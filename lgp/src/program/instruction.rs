@@ -113,7 +113,7 @@ impl Instruction {
     }
 
     pub fn encode(self) -> u16 {
-        self.op.to_bits()
+        (self.op.to_bits() as u16)
             | ((self.dst as u16) << OPCODE_BITS)
             | (Self::encode_operand(self.src1) << (OPCODE_BITS + DST_BITS))
             | (Self::encode_operand(self.src2) << (OPCODE_BITS + DST_BITS + OPERAND_BITS))
@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn opcode_bits_roundtrip() {
         for bits in 0u16..8 {
-            assert_eq!(OpCode::from_bits(bits).to_bits(), bits);
+            assert_eq!(OpCode::from_bits(bits).to_bits() as u16, bits);
         }
     }
 
