@@ -109,7 +109,7 @@ impl Program {
 
     // Flip bits with probability
     pub fn mutate_with_rate(&mut self, rng: &mut impl Rng, p: f32) {
-        const MUTABLE_BITS: usize = config::PROGRAM_LEN * config::INSTRUCTION_BITS as usize;
+        let MUTABLE_BITS: usize = self.len * config::INSTRUCTION_BITS as usize;
         for bit in 0..MUTABLE_BITS {
             if rng.random_bool(p as f64) {
                 self.genome ^= 1u64 << bit;
@@ -172,6 +172,8 @@ fn random_operand(rng: &mut impl Rng) -> Operand {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::program::config::{INSTRUCTION_BITS, PROGRAM_LEN};
+    use env::pcgrng::PCGRng;
 
     #[test]
     fn execute_matches_hand_decoded_example() {
@@ -184,5 +186,244 @@ mod tests {
         ];
         let program = Program::from_instructions(&instructions);
         assert_eq!(program.execute(&[1.0, 2.0, 3.0, 4.0]), 3.0);
+    }
+
+    // ---------- helpers ----------
+
+    /// Mask of the active bits for a program of length `len`
+    fn active_mask(len: usize) -> u64 {
+        let bits = len as u32 * INSTRUCTION_BITS;
+        if bits >= 64 {
+            u64::MAX
+        } else {
+            (1u64 << bits) - 1
+        }
+    }
+
+    fn sample_instructions() -> Vec<Instruction> {
+        vec![
+            Instruction::new(OpCode::Add, 0, Operand::Input(2), Operand::Input(3)),
+            Instruction::new(OpCode::Max, 2, Operand::Input(1), Operand::Register(3)),
+            Instruction::new(OpCode::Ln, 1, Operand::Register(0), Operand::Input(0)),
+        ]
+    }
+
+    // ---------- from_genome / set_len / getters ----------
+
+    #[test]
+    fn from_genome_keeps_genome_and_len() {
+        let p = Program::from_genome(0b101, 2);
+        assert_eq!(p.genome(), 0b101);
+        assert_eq!(p.len(), 2);
+        assert!(!p.is_empty());
+    }
+
+    #[test]
+    fn from_genome_clamps_len() {
+        assert_eq!(Program::from_genome(0, 0).len(), 1);
+        assert_eq!(Program::from_genome(0, 99).len(), PROGRAM_LEN);
+    }
+
+    #[test]
+    fn from_genome_clears_inactive_bits() {
+        for len in 1..=PROGRAM_LEN {
+            let p = Program::from_genome(u64::MAX, len);
+            assert_eq!(p.genome(), active_mask(len));
+        }
+    }
+
+    #[test]
+    fn set_len_shrink_clears_dropped_slots() {
+        let mut p = Program::from_genome(u64::MAX, PROGRAM_LEN);
+        p.set_len(2);
+        assert_eq!(p.len(), 2);
+        assert_eq!(p.genome(), active_mask(2));
+    }
+
+    #[test]
+    fn set_len_clamps() {
+        let mut p = Program::from_genome(0, 3);
+        p.set_len(0);
+        assert_eq!(p.len(), 1);
+        p.set_len(100);
+        assert_eq!(p.len(), PROGRAM_LEN);
+    }
+
+    #[test]
+    fn active_bits_is_len_times_instruction_bits() {
+        for len in 1..=PROGRAM_LEN {
+            let p = Program::from_genome(0, len);
+            assert_eq!(p.active_bits(), len * INSTRUCTION_BITS as usize);
+        }
+    }
+
+    // ---------- from_instructions / decode_instructions ----------
+
+    #[test]
+    fn instructions_roundtrip() {
+        let instrs = sample_instructions();
+        let p = Program::from_instructions(&instrs);
+        assert_eq!(p.len(), instrs.len());
+        assert_eq!(p.decode_instructions(), instrs);
+    }
+
+    #[test]
+    fn first_instruction_is_in_lowest_bits() {
+        let instrs = sample_instructions();
+        let p = Program::from_instructions(&instrs);
+        let slot0 = (p.genome() & ((1 << INSTRUCTION_BITS) - 1)) as u16;
+        assert_eq!(slot0, instrs[0].encode());
+    }
+
+    // ---------- execute ----------
+
+    #[test]
+    fn execute_returns_r0() {
+        // r0 = in[2] + in[3]
+        let p = Program::from_instructions(&sample_instructions()[..1]);
+        assert_eq!(p.execute(&[0.0, 0.0, 0.25, 0.5]), 0.75);
+    }
+
+    // ---------- generate_random_program ----------
+
+    #[test]
+    fn random_program_is_valid() {
+        let mut rng = PCGRng::seed(1);
+        let mut lens_seen = [false; PROGRAM_LEN + 1];
+        for _ in 0..1_000 {
+            let p = Program::generate_random_program(&mut rng);
+            assert!((1..=PROGRAM_LEN).contains(&p.len()));
+            assert_eq!(p.genome() & !active_mask(p.len()), 0);
+            for instr in p.decode_instructions() {
+                assert!(instr.dst < config::NUM_REGISTERS);
+            }
+            lens_seen[p.len()] = true;
+        }
+        assert!(
+            lens_seen[1..].iter().all(|&s| s)
+        );
+    }
+
+    #[test]
+    fn random_operands_cover_inputs_and_registers() {
+        let mut rng = PCGRng::seed(2);
+        let (mut inputs, mut regs) = (0, 0);
+        for _ in 0..1_000 {
+            match random_operand(&mut rng) {
+                Operand::Input(i) => {
+                    assert!(i < config::NUM_INPUTS);
+                    inputs += 1
+                }
+                Operand::Register(r) => {
+                    assert!(r < config::NUM_REGISTERS);
+                    regs += 1
+                }
+            }
+        }
+        assert!(inputs > 400 && regs > 400, "inputs {inputs}, regs {regs}");
+    }
+
+    // ---------- mutate ----------
+
+    #[test]
+    fn mutate_flips_one_active_bit() {
+        let mut rng = PCGRng::seed(3);
+        for len in 1..=PROGRAM_LEN {
+            let parent = Program::from_genome(0x0123_4567_89AB_CDEF, len);
+            for _ in 0..200 {
+                let mut child = parent;
+                child.mutate(&mut rng);
+                let diff = parent.genome() ^ child.genome();
+                assert_eq!(diff.count_ones(), 1);
+                assert_eq!(diff & !active_mask(len), 0);
+                assert_eq!(child.len(), len);
+            }
+        }
+    }
+
+    // ---------- mutate_with_rate ----------
+
+    #[test]
+    fn mutate_with_rate_zero() {
+        let mut rng = PCGRng::seed(4);
+        let parent = Program::from_genome(0xABCD, 3);
+        let mut child = parent;
+        child.mutate_with_rate(&mut rng, 0.0);
+        assert_eq!(child.genome(), parent.genome());
+    }
+
+    #[test]
+    fn mutate_with_rate_one_flips_only_active_bits() {
+        let mut rng = PCGRng::seed(5);
+        for len in 1..=PROGRAM_LEN {
+            let parent = Program::from_genome(0, len);
+            let mut child = parent;
+            child.mutate_with_rate(&mut rng, 1.0);
+            assert_eq!(child.genome(), active_mask(len));
+        }
+    }
+
+    // ---------- mutate_length ----------
+
+    #[test]
+    fn mutate_length_changes_by_one_and_keeps_prefix() {
+        let mut rng = PCGRng::seed(6);
+        for len in 1..=PROGRAM_LEN {
+            let parent = Program::from_genome(0x0123_4567_89AB_CDEF, len);
+            for _ in 0..100 {
+                let mut child = parent;
+                child.mutate_length(&mut rng);
+
+                let d = child.len() as isize - parent.len() as isize;
+                assert!(d.abs() <= 1);
+                assert!((1..=PROGRAM_LEN).contains(&child.len()));
+                assert_eq!(child.genome() & !active_mask(child.len()), 0);
+
+                let n = parent.len().min(child.len());
+                assert_eq!(
+                    parent.decode_instructions()[..n],
+                    child.decode_instructions()[..n]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn mutate_length_respects_bounds() {
+        let mut rng = PCGRng::seed(7);
+        for _ in 0..100  {
+            let mut short = Program::from_genome(0, 1);
+            short.mutate_length(&mut rng);
+            assert!(short.len() <= 2);
+
+            let mut long = Program::from_genome(0, PROGRAM_LEN);
+            long.mutate_length(&mut rng);
+            assert!(long.len() >= PROGRAM_LEN - 1);
+        }
+    }
+
+    #[test]
+    fn mutate_length_both_directions_happen() {
+        let mut rng = PCGRng::seed(8);
+        let (mut up, mut down) = (false, false);
+        for _ in 0..100 {
+            let mut p = Program::from_genome(0, 3);
+            p.mutate_length(&mut rng);
+            up |= p.len() == 4;
+            down |= p.len() == 2;
+        }
+        assert!(up && down);
+    }
+
+    // ---------- Display ----------
+
+    #[test]
+    fn display_program() {
+        let p = Program::from_instructions(&sample_instructions()[..2]);
+        let expected = format!(
+            "Program (length: 2):\n  0: r0 = ADD(in[2], in[3])\n  1: r2 = MAX(in[1], r3)\n  Raw genome: {:#066b}\n",
+            p.genome()
+        );
+        assert_eq!(p.to_string(), expected);
     }
 }
