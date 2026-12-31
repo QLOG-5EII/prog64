@@ -3,7 +3,7 @@ use crate::CartPole;
 
 /// # Description
 ///
-/// Selects half the population containing the best-scoring programs.
+/// Selects half the population containing the best-scoring programs
 ///
 /// # Parameters
 ///
@@ -15,7 +15,7 @@ use crate::CartPole;
 /// # Return value
 ///
 /// A `Vec<u64>` vector of the selected population whose length is half the
-/// length of the original population.
+/// length of the original population
 pub fn select_population(program_population: &Vec<u64>, environment: &mut CartPole, number_episodes: usize, seed: u64) -> Vec<u64> {
     let scores = evaluate_population(program_population, environment, number_episodes, seed);
 
