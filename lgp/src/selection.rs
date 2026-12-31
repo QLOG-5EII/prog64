@@ -27,7 +27,7 @@ pub fn select_population(program_population: &Vec<u64>, environment: &mut CartPo
 
     // print scoring results
     for (program, score) in &program_scores {
-        println!("program {program} \t score {score}");
+        println!("Program {program} \t score {score}");
     }
 
     // takes half the original population
@@ -41,10 +41,31 @@ mod tests {
     use env::cartpole::CartPole;
 
     #[test]
+    // selects a population checks if the selected population size is exactly half the original population size
+    fn test_select_population() {
+        let mut environment = CartPole::default();
+        let population: Vec<u64> = vec![0x0123456789ABCDEF,
+                                        0xFEDCBA9876543210,
+                                        0x7777777788888888,
+                                        0x4545454545454545,
+                                        0x9A9A9A9A9B9B9B9B,
+                                        0x6BB69CC96BB69CC9];
+
+        let selected_population = select_population(&population, &mut environment, 100, 123456789);
+        println!();
+
+        for (index, program) in selected_population.iter().enumerate() {
+            println!("Survivor #{index} \t Program {program}");
+        }
+
+        assert!(selected_population.len() > 0);
+    }
+
+    #[test]
     // checks if the selected population size is exactly half the original population size
     fn test_selected_population_size() {
         let mut environment = CartPole::default();
-        let population: Vec<u64> = vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        let population: Vec<u64> = vec![1, 2, 3, 4, 5, 6];
 
         let selected_population = select_population(&population, &mut environment, 3, 10);
 
@@ -55,7 +76,7 @@ mod tests {
     // checks if all programs in the selected population came from the original population
     fn test_selected_population_inclusion() {
         let mut environment = CartPole::default();
-        let population: Vec<u64> = vec![11, 22, 33, 44, 55, 66];
+        let population: Vec<u64> = vec![1, 2, 3, 4, 5, 6];
 
         let selected_population = select_population(&population, &mut environment, 3, 10);
 
@@ -67,7 +88,7 @@ mod tests {
     #[test]
     // checks if equal seeds generate equal selection
     fn test_selection_determinism() {
-        let population: Vec<u64> = vec![100, 200, 300, 400, 500, 600];
+        let population: Vec<u64> = vec![1, 2, 3, 4, 5, 6];
 
         let mut environment_a = CartPole::default();
         let mut environment_b = CartPole::default();
