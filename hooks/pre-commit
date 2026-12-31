@@ -1,10 +1,10 @@
 #!/bin/sh
 
-echo "Formatage du projet Rust..."
+echo "Formatting the Rust project..."
 
 cargo fmt --all
 
 if [ $? -ne 0 ]; then
-    echo "Erreur pendant le formatage."
+    echo "Error during formatting."
     exit 1
 fi
