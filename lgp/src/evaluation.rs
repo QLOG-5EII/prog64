@@ -2,35 +2,30 @@ use crate::execution::execute_programme_64b;
 use crate::interpreteur::decode_instruction_64b;
 
 use env::{Environment, cartpole::CartPole, pcgrng::PCGRng};
-///episode = simulation jusqua la fin
-///
 
-/// evaluate_episode evalue la valeur un épisode complet d'un programme
-/// Elle exécute succecssivement les intructions jus'au condition darret d'un programme
+
+/// Evaluates a program over a single episodes
 ///
-/// # Arguments
+/// # Parameters
 ///
-/// * programme - Programme complet codé sur 64 bits.
-/// * env : environnement carpole
+/// - `program`: program used to evaluate the episode
+/// - `env`: `CartPole` environment
+/// - `rng`: random number generator
 ///
-/// # Returns
+/// # Return value
 ///
-/// Retourne le score de cet episode
+/// The episode final score
 pub fn evaluate_episode(program: u64, env: &mut CartPole, rng: &mut PCGRng) -> f32 {
     let instructions = decode_instruction_64b(program);
     let mut score = 0.0;
-    //let mut registre = [0.0; 4];
 
-    //let mut rng = PCGRng::seed(0);
-    let mut state = env.reset(rng); //retourn l'etat
+    let mut state = env.reset(rng);     // reset state
 
     loop {
-        //les registe a zero de base ?
-        let mut registre = [0.0; 4];
-        let registers = execute_programme_64b(&instructions, &mut registre, &state); // tab de 5 pour chaq prog
+        let mut registre = [0.0; 4];    // initialization
+        let registers = execute_programme_64b(&instructions, &mut registre, &state);
 
         let output = registers[0];
-
         let action = if output >= 0.0 { 1.0 } else { -1.0 };
 
         let (next_state, reward, done) = env.step(action, rng);
@@ -46,8 +41,19 @@ pub fn evaluate_episode(program: u64, env: &mut CartPole, rng: &mut PCGRng) -> f
     score
 }
 
-//evaluer sur nb episode
 
+/// Evaluates a program over several episodes
+///
+/// # Parameters
+///
+/// - `program`: program used to evaluate the episode
+/// - `env`: `CartPole` environment
+/// - `nb_episodes`: number of episodes to be executed
+/// - `seed`: seed used for the random number generator
+///
+/// # Return value
+///
+/// A score averaged over all episodes
 pub fn evaluate_nb_episode(program: u64, env: &mut CartPole, nb_episodes: usize, seed: u64) -> f32 {
     let mut rng = PCGRng::seed(seed);
     let mut total = 0.0;
@@ -59,9 +65,19 @@ pub fn evaluate_nb_episode(program: u64, env: &mut CartPole, nb_episodes: usize,
     score_final
 }
 
-//evalutaion d'une population
-//retourne le score moyen de la population
 
+/// Evaluates a population over many episodes
+///
+/// # Parameters
+///
+/// - `population`: population to be evaluated
+/// - `env`: `CartPole` environment
+/// - `nb_episodes`: number of episodes to be executed
+/// - `seed`: seed used for the random number generator
+///
+/// # Return value
+///
+/// A `Vec<u64>` vector of scores averaged over all episodes
 pub fn evaluate_population(population: &[u64], env: &mut CartPole, nb_episodes: usize, seed: u64) -> Vec<f32> {
     let mut score_final: Vec<f32> = Vec::new();
 
@@ -81,6 +97,7 @@ mod tests {
     use env::pcgrng::PCGRng;
 
     #[test]
+    // evaluates the score of a program over a single episode
     fn test_evaluate_episode() {
         let mut cartpole = CartPole::default();
         let mut rng = PCGRng::seed(0);
@@ -89,10 +106,11 @@ mod tests {
 
         let score = evaluate_episode(program, &mut cartpole, &mut rng);
 
-        println!("Score obtenu : {}", score);
+        println!("Score: {}", score);
     }
 
     #[test]
+    // evaluates the score of a program over several episodes
     fn test_evaluate_nb_episode() {
         let mut cartpole = CartPole::default();
 
@@ -103,25 +121,27 @@ mod tests {
 
         let score = evaluate_nb_episode(program, &mut cartpole, nb_episodes, seed);
 
-        println!("Score moyen sur {} épisodes : {}", nb_episodes, score);
+        println!("Average score over {} episodes: {}", nb_episodes, score);
 
         assert!(score.is_finite());
     }
 
     #[test]
+    // checks if equal seeds generate equal scores for a single program
     fn test_evaluate_nb_episode_deux() {
         let program: u64 = 0b1100110010000110001110011101110101100010100100000011001101001111;
 
         let mut cartpole1 = CartPole::default();
         let mut cartpole2 = CartPole::default();
 
-        let score1 = evaluate_nb_episode(program, &mut cartpole1, 15, 42);
-        let score2 = evaluate_nb_episode(program, &mut cartpole2, 15, 42);
+        let score1 = evaluate_nb_episode(program, &mut cartpole1, 15, 10);
+        let score2 = evaluate_nb_episode(program, &mut cartpole2, 15, 10);
 
         assert_eq!(score1, score2);
     }
 
     #[test]
+    // evaluates a whole population
     fn test_evaluate_population() {
         let population: Vec<u64> = vec![
             0,
@@ -133,22 +153,22 @@ mod tests {
         let mut cartpole = CartPole::default();
 
         let nb_episodes = 15;
-        let seed = 42;
+        let seed = 10;
 
         let fitness = evaluate_population(&population, &mut cartpole, nb_episodes, seed);
 
-        // verif longueur sortie
+        // checks if population size is preserved
         assert_eq!(fitness.len(), population.len());
 
-        // Vérifier que toutes les fitness sont valides
+        // checks if all scores are valid
         for score in &fitness {
             assert!(score.is_finite());
         }
 
-        println!("Résultats de l'évaluation :");
+        println!("Evaluation results:");
 
         for (i, score) in fitness.iter().enumerate() {
-            println!("Individu {} : Fitness = {}", i, score);
+            println!("Program #{}\t Fitness: {}", i, score);
         }
     }
 }
