@@ -1,8 +1,8 @@
 use std::f32::consts::PI;
 
 use rand::Rng;
-use rand_distr::Uniform;
 use rand_distr::Distribution;
+use rand_distr::Uniform;
 
 use crate::{Environment, Score, State, pcgrng::PCGRng};
 
@@ -20,10 +20,10 @@ pub struct CartPole {
     force_mag: f32,
 
     // State
-    x: f32,
-    x_dot: f32,
-    theta: f32,
-    theta_dot: f32,
+    x: f32,         // position of the cart
+    x_dot: f32,     // vitesse of the cart
+    theta: f32,     // angle de pendule par rapp à la verticale
+    theta_dot: f32, // vitesse angulaire du pendule
 
     // Threshold indicating when to stop the episode
     threshold_x: f32,
