@@ -74,7 +74,7 @@ mod tests {
         let selected_a = select_population(&population, &mut environment_a, 5, 10);
         let selected_b = select_population(&population, &mut environment_b, 5, 10);
 
-        // check if equal seeds generate equal selection
+        // checks if equal seeds generate equal selection
         assert_eq!(selected_a, selected_b);
     }
 }
