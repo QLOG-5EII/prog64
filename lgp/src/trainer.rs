@@ -250,6 +250,7 @@ mod tests {
     }
 
     #[test]
+    // Check that when sparsing the population m of the worst programs are mutated copies of the m best programs.
     fn sparse_eliminated_programs_are_mutated_copies_of_best() {
         let mut t = Trainer::new();
         for (i, (_, score)) in t.programs_scores.iter_mut().enumerate() {
@@ -258,17 +259,15 @@ mod tests {
 
         let m = (t.sparse_prob * N as f32) as usize;
 
-        // Snapshot the best m programs (in the order sparse() will clone them:
-        // slot i <- programs_scores[N - 1 - i]).
+        // Collect the best m programs (in the order sparse() will clone them:
+        // slot i <- programs_scores[N - 1 - i]
         let best_codes_before: Vec<[InstructionSize; 8]> = (0..m)
             .map(|i| t.programs_scores[N - 1 - i].0.inst)
             .collect();
 
         t.sparse();
 
-        // Every eliminated slot must now differ from the best program it was
-        // cloned from (mutation rate 0.05 makes an exact match overwhelmingly
-        // unlikely).
+        // Every eliminated slot must now differ from the best program it was cloned from (0.05mutation rate makes a match unlikely).
         for i in 0..m {
             let code = t.programs_scores[i].0.inst;
             assert_ne!(
@@ -343,7 +342,7 @@ mod tests {
                 disasm.iter().all(|s| s.is_string()),
                 "every disasm entry should be a string at index {i}"
             );
-            // Optional: check length matches the instruction count
+            // Checks that length matches the instruction count
             assert_eq!(
                 disasm.len(),
                 p["instructions"].as_array().map(|a| a.len()).unwrap_or(disasm.len()),
