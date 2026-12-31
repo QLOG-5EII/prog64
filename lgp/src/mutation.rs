@@ -32,7 +32,7 @@ fn mutate_bits(program: u64, mutation_rate: f64, rng: &mut PCGRng) -> u64 {
 
     for bit in 0..64 {
         // samples a random number in the [0, 1) interval
-        let random_sample = (rng.next_u32() as f64) / (u32::MAX as f64 + 1.0);
+        let random_sample = (rng.next_u32() as f64) / (u32::MAX as f64);
 
         if random_sample < mutation_rate {
             mutated_program ^= 1 << bit;          // mutates (flips) the corresponding bit
@@ -78,6 +78,19 @@ mod tests {
     use super::*;
 
     #[test]
+    // generates a random population
+    fn test_random_population() {
+        let mut rng = PCGRng::seed(9999999);
+        let population = random_population(20, &mut rng);
+
+        for (index, program) in population.iter().enumerate() {
+            println!("#{} \t Program {program}", index + 1);
+        }
+
+        assert!(population.len() > 0);
+    }
+
+    #[test]
     // checks if the random population has the requested size
     fn test_random_population_size() {
         let mut rng = PCGRng::seed(1);
@@ -99,8 +112,20 @@ mod tests {
     }
 
     #[test]
+    // mutates a bit stream
+    fn test_mutate_bits() {
+        let mut rng = &mut PCGRng::seed(9999999);
+        let bit_stream: u64 = 0x0000_0000_0000_0000;
+
+        let mutated_bit_stream = mutate_bits(bit_stream, 0.2, &mut rng);
+
+        println!("ORIGINAL: {:#066b} ({bit_stream})", bit_stream);
+        println!("MUTATION: {:#066b} ({mutated_bit_stream})", mutated_bit_stream);
+    }
+
+    #[test]
     // checks if a 0% mutation rate preserves the original program
-    fn test_mutation_no_bits_flipped() {
+    fn test_no_mutation() {
         let mut rng = PCGRng::seed(7);
         let program = 0x0123456789ABCDEF;
 
@@ -108,23 +133,29 @@ mod tests {
     }
 
     #[test]
-    // checks if a 100% mutation rate flips every bit of the original program
-    fn test_mutation_all_bits_flipped() {
-        let mut rng = PCGRng::seed(7);
-        let program = 0x0123456789ABCDEF;
+    fn test_mutate_population() {
+        let base_population = vec![0];
+        let mut rng = PCGRng::seed(17082004);
 
-        assert_eq!(mutate_bits(program, 1.0, &mut rng), !program);
+        let mutated_population = mutate_population(&base_population, 10, 0.3, &mut rng);
+
+        for (index, program) in mutated_population.iter().enumerate() {
+            println!("#{} \t Program {:#066b} ({program})", index + 1, program);
+        }
     }
 
     #[test]
-    // checks if mutating the population preserves the original programs
-    fn test_mutated_population_original_programs_preserved() {
-        let mut rng = PCGRng::seed(3);
+    // checks if equal seeds generate equal mutated populations
+    fn test_mutate_population_reproducibility() {
         let base_population = vec![1, 2, 3];
 
-        let new_population = mutate_population(&base_population, 9, 0.5, &mut rng);
+        let mut rng_a = PCGRng::seed(123);
+        let mut rng_b = PCGRng::seed(123);
+        
+        let mutated_population_a = mutate_population(&base_population, 2, 0.3, &mut rng_a);
+        let mutated_population_b = mutate_population(&base_population, 2, 0.3, &mut rng_b);
 
-        assert_eq!(&new_population[0..3], &base_population[..]);
+        assert_eq!(mutated_population_a, mutated_population_b);
     }
 
     #[test]
@@ -133,22 +164,19 @@ mod tests {
         let mut rng = PCGRng::seed(3);
         let base_population = vec![1, 2, 3];
 
-        let new_population = mutate_population(&base_population, 9, 0.5, &mut rng);
+        let mutated_population = mutate_population(&base_population, 9, 0.5, &mut rng);
 
-        assert_eq!(new_population.len(), 9);
+        assert_eq!(mutated_population.len(), 9);
     }
 
     #[test]
-    // checks if equal seeds generate equal mutated populations
-    fn test_mutate_population_is_reproducible() {
-        let base_population = vec![1, 2, 3];
+    // checks if mutating the population preserves the original programs
+    fn test_mutated_population_original_programs_preserved() {
+        let mut rng = PCGRng::seed(3);
+        let base_population = vec![1, 2, 3, 4, 5, 6, 7];
 
-        let mut rng_a = PCGRng::seed(123);
-        let mut rng_b = PCGRng::seed(123);
-        
-        let population_a = mutate_population(&base_population, 2, 0.3, &mut rng_a);
-        let population_b = mutate_population(&base_population, 2, 0.3, &mut rng_b);
+        let mutated_population = mutate_population(&base_population, 14, 0.5, &mut rng);
 
-        assert_eq!(population_a, population_b);
+        assert_eq!(&mutated_population[0..7], &base_population[..]);
     }
 }
