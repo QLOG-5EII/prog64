@@ -41,21 +41,21 @@ mod tests {
     use env::cartpole::CartPole;
 
     #[test]
-    // selects a population checks if the selected population size is exactly half the original population size
+    // selects a population
     fn test_select_population() {
         let mut environment = CartPole::default();
-        let population: Vec<u64> = vec![0x0123456789ABCDEF,
-                                        0xFEDCBA9876543210,
-                                        0x7777777788888888,
-                                        0x4545454545454545,
-                                        0x9A9A9A9A9B9B9B9B,
-                                        0x6BB69CC96BB69CC9];
+        let population: Vec<u64> = vec![0x0123_4567_89AB_CDEF,
+                                        0xFEDC_BA98_7654_3210,
+                                        0x7777_7777_8888_8888,
+                                        0x4545_4545_4545_4545,
+                                        0x9A9A_9A9A_9B9B_9B9B,
+                                        0x6BB6_9CC9_6BB6_9CC9];
 
         let selected_population = select_population(&population, &mut environment, 100, 123456789);
         println!();
 
         for (index, program) in selected_population.iter().enumerate() {
-            println!("Survivor #{index} \t Program {program}");
+            println!("Survivor #{} \t Program {program}", index + 1);
         }
 
         assert!(selected_population.len() > 0);
