@@ -41,30 +41,31 @@ mod tests {
     use env::cartpole::CartPole;
 
     #[test]
+    // checks if the selected population size is exactly half the original population size
     fn test_selected_population_size() {
         let mut environment = CartPole::default();
         let population: Vec<u64> = vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
         let selected_population = select_population(&population, &mut environment, 3, 10);
 
-        // checks if the selected population size is exactly half the original population size
         assert_eq!(selected_population.len(), population.len() / 2);
     }
 
     #[test]
+    // checks if all programs in the selected population came from the original population
     fn test_selected_population_inclusion() {
         let mut environment = CartPole::default();
         let population: Vec<u64> = vec![11, 22, 33, 44, 55, 66];
 
         let selected_population = select_population(&population, &mut environment, 3, 10);
 
-        // checks if all programs in the selected population came from the original population
         for program in &selected_population {
             assert!(population.contains(program));
         }
     }
 
     #[test]
+    // checks if equal seeds generate equal selection
     fn test_selection_determinism() {
         let population: Vec<u64> = vec![100, 200, 300, 400, 500, 600];
 
@@ -74,7 +75,6 @@ mod tests {
         let selected_a = select_population(&population, &mut environment_a, 5, 10);
         let selected_b = select_population(&population, &mut environment_b, 5, 10);
 
-        // checks if equal seeds generate equal selection
         assert_eq!(selected_a, selected_b);
     }
 }
