@@ -1,108 +1,86 @@
 # Linear Genetic Programming
 
-A LGP motor on Cart Pole problem. Goal is to evolve programs that reach 500 points in fitness.
+A Rust workspace for evolving linear genetic programs (LGPs). The current
+training executable uses the CartPole environment and aims to evolve
+controllers that reach the environment's 500-step maximum episode score.
 
-* A register-based programs (every register is addressable)
-* Generic instruction set architecture: Opcode, Dst, Operand1, Operand2
-* Generic trait for Mutation strategy and Selection strategy
+> **Project status:** Mountain Car is a required target for the project, but it
+> is not implemented yet. The environment currently available is CartPole.
 
-## Project structure
+## Current features
+
+- Single-threaded population evaluation and evolution.
+- Register-based programs with a configurable instruction set and program size.
+- Tournament and top-proportion parent selection strategies.
+- Single-bit, per-bit-rate, and bit-flip-plus-length mutation strategies.
+- Seeded PCG random number generation; an integration test checks repeatability
+  for runs using the same seed.
+- JSON save/load for programs and populations, plus human-readable program
+  export.
+- MIT license.
+
+Training parameters are currently set in `lgp/src/main.rs`; instruction-set and
+program-size constants are in `lgp/src/program/config.rs`.
+
+## Workspace layout
+
+```text
+env/
+└── src/
+    ├── lib.rs          # Environment trait and score/state types
+    ├── cartpole.rs     # CartPole environment
+    └── pcgrng.rs       # PCG random number generator
+lgp/
+├── src/
+│   ├── main.rs         # Training entry point and configuration
+│   ├── population.rs   # Population evaluation and reproduction
+│   ├── selection.rs    # Parent selection strategies
+│   ├── mutation.rs     # Mutation strategies
+│   └── program/        # Program representation, instruction handling, execution
+└── tests/              # Integration tests
 ```
-env/src/
-├── lib.rs          # Environment trait, Score and State type aliases
-├── cartpole.rs     # CartPole environment implementation
-└── pcgrng.rs       # PCG random number generator
-lgp/src/
-├── main.rs              # Entry point: configures and runs the evolution
-├── population.rs        # Population management, evaluation loop, reproduction
-├── selection.rs         # Parent selection strategies (Tournament, TopProportion)
-├── mutation.rs          # Mutation strategies (SingleBitFlip, BitFlipRate, BitFlipAndLength)
-└── program/
-    ├── mod.rs           # Re-exports public types
-    ├── config.rs        # Bit-layout constants and compile-time assertions
-    ├── instruction.rs   # Instruction encoding/decoding, OpCode and Operand types
-    ├── interpreter.rs   # Register-based execution of decoded instructions
-    └── program.rs       # Program type: genome (u64), random generation, mutation
 
+Unit tests are colocated with the Rust modules. Integration tests are in
+`lgp/tests/`.
 
-```
+## Run
 
-## Configuration
-- Instruction set architecture: modify in ./lgp/src/program/config.rs
-- Mutation strategy and Selection Strategy: ./lgp/src/main.rs . Respect the function declaration.
+From the workspace root:
 
-
-## TODO
-- Unit tests
-- Documentation
-- Verbose flag instead of dumping string like now
-- Update readme
-
-
-- Random bit flip is seem good (converge since gen 6)
-- random bit flip and mutate length is so bad (only 6 progs hit 500 points at the end)
-
-
-## Example commands
-* To run the project:
 ```bash
-cargo run
-
-# OR
-cargo run --manifest-path lgp/Cargo.toml
-
-
-#OR Run and log
-cargo run -q > log.txt 2>&1
-
+cargo run -p prog64
 ```
 
-* Example output: see ./log.txt
+The current executable uses a fixed seed and training configuration. It writes
+the best program from the final generation to `best_cartpole.lgp`.
 
+## Test and format
 
-## Documentation
-- Documentation in Rust is written as. Example: 
-```rust
-//! population.rs : Represent population
-
-impl Program {
-    /// Generates a random program with length in `1..=PROGRAM_LEN`.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// // Example doctest (runs with `cargo test`)
-    /// ```
-    pub fn generate_random_program(rng: &mut impl Rng) -> Program {
-        // ...
-    }
-}
-
-```
-- Create document by running:
 ```bash
-cargo doc
+cargo test --workspace
+cargo fmt --all -- --check
 ```
-- The document will be generated at ./target/doc/env/index.html
 
-## Coverage report
+GitHub Actions runs formatting and tests on pushes and pull requests. The
+workflow also runs Clippy, but currently allows Clippy failures without failing
+the workflow.
+
+## Rust documentation
+
+API documentation is still in progress. Generate and open the current docs with:
+
 ```bash
-cargo llvm-cov --html
-
-#Then open the generated report:
-
-xdg-open target/llvm-cov/html/index.html
+cargo doc --workspace --open
 ```
 
-Before commit, please format the code
-```
-cargo fmt
+## Coverage
+
+Install `cargo-llvm-cov`, then generate an HTML coverage report:
+
+```bash
+cargo llvm-cov --workspace --html
 ```
 
-## Features
-* Single-threaded training
-* Documented and maintainable
-* Unit and integration tests in lgp/src/tests
-* Continuous integration, git hooks for code formatting, file name convention, automatic tests
-* Load and save LGP with json serde in binary and readable format
-* Parametable program size and instruction set
+## License
+
+This project is distributed under the MIT License; see [LICENSE](LICENSE).
