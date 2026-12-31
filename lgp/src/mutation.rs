@@ -1,39 +1,61 @@
-//! Mutation strategies for genetic programming
-
+//! Mutation strategies for genetic programming.
+//!
+//! Provides interchangeable strategies for modifying program genomes,
+//! including single-bit mutation, probabilistic bit mutation, and
+//! program-length mutation.
 use crate::program::Program;
 use rand::{Rng, RngExt};
 
+/// Defines a strategy for mutating a genetic program.
+///
+/// Implementors modify a program in place using the provided
+/// random number generator.
 pub trait MutationStrategy {
+    /// Applies the mutation strategy to a program.
+    ///
+    /// # Arguments
+    /// * `program` - Mutable program to modify.
+    /// * `rng` - Random number generator.
     fn mutate(&self, program: &mut Program, rng: &mut impl Rng);
 }
 
-// 1. MutationStrategy
+/// Mutation strategy that flips one randomly selected active bit.
 pub struct SingleBitFlip;
 
+/// Applies a single-bit mutation to the program.
 impl MutationStrategy for SingleBitFlip {
+    /// Mutate the program by flipping a single random bit in its genome.
     fn mutate(&self, program: &mut Program, rng: &mut impl Rng) {
         program.mutate(rng);
     }
 }
 
-// 2. MutationStrategy
+/// Mutation strategy that independently flips each active bit
+/// with a specified probability.
 pub struct BitFlipRate {
+    /// Probability of flipping each active bit, in the range `[0, 1]`.
     pub p: f32,
 }
 
+/// Implement the MutationStrategy trait for BitFlipRate
 impl MutationStrategy for BitFlipRate {
+    /// Mutate the program by flipping bits in its genome with a given probability
     fn mutate(&self, program: &mut Program, rng: &mut impl Rng) {
         program.mutate_with_rate(rng, self.p);
     }
 }
 
-/// 3. MutationStrategy: Bit flip with rate and length mutation
+/// Mutation strategy combining probabilistic bit flips and
+/// program-length mutation.
 pub struct BitFlipAndLengthMutation {
+    /// Probability of flipping each bit in the program's genome, in range [0,1]
     pub p: f32,
+    /// Probability of changing the length of the program, in range [0, 1]
     pub length_mutation_rate: f32,
 }
 
 impl MutationStrategy for BitFlipAndLengthMutation {
+    /// Mutate the program by flipping bits with a given probability and potentially changing its length.
     fn mutate(&self, program: &mut Program, rng: &mut impl Rng) {
         program.mutate_with_rate(rng, self.p);
 
@@ -43,8 +65,12 @@ impl MutationStrategy for BitFlipAndLengthMutation {
     }
 }
 
+/// Single-point crossover strategy.
+///
+/// `p` represents the crossover probability or position, depending
+/// on the intended crossover implementation.
 pub struct CrossOverSinglePoint {
-    pub p: f32, // Position of crossover point, in range [0.0, 1.0]
+    pub p: f32,
 }
 
 #[cfg(test)]

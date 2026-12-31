@@ -1,9 +1,25 @@
-//! Interpreter for executing a sequence of instructions on input data
-
+//! Executes linear genetic programs using input values and registers.
+//!
+//! Instructions are evaluated sequentially. Each instruction reads its
+//! operands, applies an operation, and stores the result in a destination
+//! register. The final output is the value of register 0.
 use super::config::NUM_REGISTERS;
 use super::instruction::{Instruction, OpCode, Operand};
 
-// Run a suite of instructions. For testability
+/// Executes a sequence of instructions on the provided input.
+///
+/// All registers are initialized to `0.0`. Instructions are executed
+/// sequentially, and the final value of register 0 is returned.
+///
+/// Division by values close to zero and logarithms of non-positive
+/// values return `0.0`.
+///
+/// # Arguments
+/// * `instructions` - Instructions to execute, in execution order.
+/// * `input` - Input values accessible to the instructions.
+///
+/// # Returns
+/// The final value stored in register 0.
 pub fn run(instructions: &[Instruction], input: &[f32]) -> f32 {
     let mut registers = [0.0f32; NUM_REGISTERS];
     for &instruction in instructions {
@@ -12,6 +28,15 @@ pub fn run(instructions: &[Instruction], input: &[f32]) -> f32 {
     registers[0]
 }
 
+/// Reads the value of an operand from the input or register array.
+///
+/// # Arguments
+/// * `operand` - Operand specifying an input or register index.
+/// * `input` - Input values.
+/// * `registers` - Current register values.
+///
+/// # Returns
+/// The value referenced by the operand.
 fn read_operand(operand: Operand, input: &[f32], registers: &[f32; NUM_REGISTERS]) -> f32 {
     match operand {
         Operand::Input(i) => input[i],
@@ -19,6 +44,15 @@ fn read_operand(operand: Operand, input: &[f32], registers: &[f32; NUM_REGISTERS
     }
 }
 
+/// Executes one instruction and stores its result in the destination register.
+///
+/// The operation is applied to the two source operands. Division by a
+/// near-zero value and logarithms of non-positive values return `0.0`.
+///
+/// # Arguments
+/// * `instruction` - Instruction to execute.
+/// * `input` - Input values accessible to the instruction.
+/// * `registers` - Mutable register array used to read operands and store the result.
 fn execute_instruction(
     instruction: Instruction,
     input: &[f32],

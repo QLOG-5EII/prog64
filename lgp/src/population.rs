@@ -1,3 +1,5 @@
+//! Defines the Population struct and its associated methods for genetic programming: evolution, evaluation, reproduction, and saving/loading populations
+
 use env::{Environment, Score, cartpole::CartPole};
 use rand::Rng;
 
@@ -13,14 +15,21 @@ use crate::{
     selection::SelectionStrategy,
 };
 
+/// Represents a population of programs for genetic programming
 pub struct Population<S: SelectionStrategy, M: MutationStrategy> {
+    /// The list of programs in the population
     programs: Vec<Program>,
+    /// The size of the population
     population_size: usize,
+    /// The number of elite programs to retain in each generation
     elite_size: usize,
+    /// The selection strategy used to select parents for reproduction
     selection: S,
+    /// The mutation strategy used to mutate offspring programs
     mutation: M,
 }
 
+/// Prints all programs that achieved a perfect score of 500 in the given generation
 fn print_perfect_programs(programs: &[Program], scores: &[Score], generation: usize) {
     for (i, &score) in scores.iter().enumerate() {
         if score >= 500.0 {
@@ -34,7 +43,9 @@ fn print_perfect_programs(programs: &[Program], scores: &[Score], generation: us
     }
 }
 
+/// Represents a population of programs for genetic programming
 impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
+    /// Creates a new population with the given parameters
     pub fn new(
         population_size: usize,
         elite_size: usize,
@@ -57,27 +68,32 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         }
     }
 
-    /// Getters
+    /// Getters for programs in current population
     pub fn programs(&self) -> &[Program] {
         &self.programs
     }
 
+    /// Getters for population_size
     pub fn population_size(&self) -> usize {
         self.population_size
     }
 
+    /// Getters for elite_size
     pub fn elite_size(&self) -> usize {
         self.elite_size
     }
 
+    /// Getters for selection strategy
     pub fn selection(&self) -> &S {
         &self.selection
     }
 
+    /// Getters for mutation strategy
     pub fn mutation(&self) -> &M {
         &self.mutation
     }
 
+    /// Evaluate a single program in the given environment and return its score
     fn evaluate_program(program: &Program, env: &mut CartPole, rng: &mut impl Rng) -> Score {
         println!("Evaluating program: {program}");
 
@@ -96,6 +112,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         total_reward
     }
 
+    /// Evaluate all programs in the population and return their scores
     pub fn evaluate(&self, env: &mut CartPole, rng: &mut impl Rng) -> Vec<Score> {
         let mut scores = Vec::new();
 
@@ -184,6 +201,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         Ok(())
     }
 
+    /// Find the best program in the population based on evaluation scores
     pub fn best_program(&self, env: &mut CartPole, rng: &mut impl Rng) -> Program {
         let scores = self.evaluate(env, rng);
         let mut best_idx = 0;
@@ -197,6 +215,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         self.programs[best_idx]
     }
 
+    /// Save the current population to a file in JSON format
     pub fn save_population<P: AsRef<Path>>(
         &self,
         path: P,
@@ -209,6 +228,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         Ok(())
     }
 
+    /// Load a population from a file in JSON format
     pub fn load_population<P: AsRef<Path>>(
         path: P,
     ) -> Result<Vec<Program>, Box<dyn std::error::Error>> {

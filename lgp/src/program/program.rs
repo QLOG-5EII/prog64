@@ -1,4 +1,5 @@
-//! Program representation and manipulation
+//! Representation, encoding, execution, mutation, and serialization
+//! of linear genetic programs.
 
 use rand::{Rng, RngExt};
 use std::fmt;
@@ -13,16 +14,28 @@ use std::{
     path::Path,
 };
 
-/// Program is a fixed-length sequence of instructions, represented as a u64 genome.
+/// Represents a variable-length linear genetic program.
+///
+/// Instructions are encoded in a single `u64` genome, with each
+/// instruction occupying [`config::INSTRUCTION_BITS`] bits.
+/// The number of active instructions is stored in `len`.
+///
+/// The first instruction occupies the least significant bits.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub struct Program {
     genome: u64,
     len: usize,
 }
 
-/// Implement methods for Program
+/// Methods for creating, manipulating, executing, and saving programs
 impl Program {
     /// Create a new Program with the given genome and length.
+    /// The length is clamped to [1, PROGRAM_LEN] and the genome is masked to keep only the active bits.
+    /// # Example:
+    /// let program = Program::from_genome(0b101, 2);
+    /// # Arguments
+    /// * `genome` - The u64 representation of the program's instructions.
+    /// * `len` - The length of the program
     pub fn from_genome(genome: u64, len: usize) -> Program {
         // Clamp len to be within [1, PROGRAM_LEN]
         let len = len.clamp(1, config::PROGRAM_LEN);
@@ -33,7 +46,9 @@ impl Program {
         prog
     }
 
-    /// Set the length of the program, clamped to [1, PROGRAM_LEN].
+    /// Sets the program length, clamped to `1..=PROGRAM_LEN`.
+    ///
+    /// Bits belonging to instructions beyond the new length are cleared.
     pub fn set_len(&mut self, len: usize) {
         let len = len.clamp(1, config::PROGRAM_LEN);
 
@@ -44,8 +59,7 @@ impl Program {
         self.len = len;
     }
 
-    /// Return the number of active bits in genome
-    /// Since each program has a variable number of instructions
+    /// Returns the number of bits occupied by active instructions
     fn active_bits(&self) -> usize {
         self.len * config::INSTRUCTION_BITS as usize
     }
@@ -60,12 +74,17 @@ impl Program {
         self.len
     }
 
-    /// Check if the program is empty.
+    /// /// Returns whether the program contains no instructions.
+    ///
+    /// Valid programs always contain at least one instruction.
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
 
-    /// Decode the program (u64)into a vector of instructions.
+    /// Decodes the active genome bits into instructions.
+    ///
+    /// Instructions are returned in execution order, starting with
+    /// the instruction stored in the least significant bits.
     pub fn decode_instructions(&self) -> Vec<Instruction> {
         (0..self.len)
             .map(|i| {
@@ -77,7 +96,9 @@ impl Program {
             .collect()
     }
 
-    /// Convert vector of instructions into Program (u64)
+    /// Encodes a slice of instructions into a program.
+    ///
+    /// The first instruction is stored in the least significant bits.
     pub fn from_instructions(instructions: &[Instruction]) -> Program {
         let mut genome: u64 = 0;
         for (i, &instr) in instructions.iter().enumerate() {
@@ -89,17 +110,33 @@ impl Program {
         }
     }
 
+    /// Generates a random program with a random valid length
+    /// and randomly generated instructions.
+    ///
+    /// # Arguments
+    /// * `rng` - Random number generator.
     pub fn generate_random_program(rng: &mut impl Rng) -> Program {
         let len = rng.random_range(1..=config::PROGRAM_LEN);
         let instructions: Vec<Instruction> = (0..len).map(|_| random_instruction(rng)).collect();
         Program::from_instructions(&instructions)
     }
 
+    /// Executes the program on the provided input state.
+    ///
+    /// Returns the value of register 0 after execution.
+    ///
+    /// # Arguments
+    /// * `state` - Input values available to the program.
     pub fn execute(&self, state: &[f32]) -> f32 {
         interpreter::run(&self.decode_instructions(), state)
     }
 
-    /// Flip a single random bit in the genome, among the active bits (up to self.len * INSTRUCTION_BITS)
+    /// Flips one randomly selected bit among the active genome bits.
+    ///
+    /// The program length remains unchanged.
+    ///
+    /// # Arguments
+    /// * `rng` - Random number generator.
     pub fn mutate(&mut self, rng: &mut impl Rng) {
         let mutable_bits = self.active_bits();
         if mutable_bits == 0 {
@@ -109,7 +146,13 @@ impl Program {
         self.genome ^= 1u64 << bit;
     }
 
-    // Flip bits with probability
+    /// Independently flips each active genome bit with probability `p`.
+    ///
+    /// The program length remains unchanged.
+    ///
+    /// # Arguments
+    /// * `rng` - Random number generator.
+    /// * `p` - Probability of flipping each bit, in the range `[0, 1]`.
     pub fn mutate_with_rate(&mut self, rng: &mut impl Rng, p: f32) {
         let mutable_bits: usize = self.len * config::INSTRUCTION_BITS as usize;
         for bit in 0..mutable_bits {
@@ -119,7 +162,14 @@ impl Program {
         }
     }
 
-    // Randomly change the length of the program by +1 or -1, clamped to [1, PROGRAM_LEN]
+    /// Randomly increases or decreases the program length by one.
+    ///
+    /// The length is kept within `1..=PROGRAM_LEN`. When increasing,
+    /// a new random instruction is appended; when decreasing,
+    /// the last instruction is removed.
+    ///
+    /// # Arguments
+    /// * `rng` - Random number generator.
     pub fn mutate_length(&mut self, rng: &mut impl Rng) {
         // Randomly decide to increase or decrease length
         let delta: isize = if rng.random_bool(0.5) { 1 } else { -1 };
@@ -141,6 +191,12 @@ impl Program {
         }
     }
 
+    /// Saves the program as a JSON file.
+    ///
+    /// The serialized data contains the genome and instruction count.
+    ///
+    /// # Errors
+    /// Returns an error if the file cannot be created or serialization fails.
     /// # Example:
     /// best_program.save("best_cartpole.json")?;
     pub fn save<P: AsRef<Path>>(&self, path: P) -> Result<(), Box<dyn std::error::Error>> {
@@ -152,6 +208,10 @@ impl Program {
         Ok(())
     }
 
+    /// Load a program from a JSON file, returning a Program instance.
+    ///
+    /// The program length is validated during deserialization.
+    ///
     /// # Example:
     /// let best_program = Program::load("best_cartpole.json")?;
     pub fn load<P: AsRef<Path>>(path: P) -> Result<Self, Box<dyn std::error::Error>> {
@@ -163,6 +223,12 @@ impl Program {
         Ok(program)
     }
 
+    /// Saves the program in a human-readable text format.
+    ///
+    /// The output includes the genome, program length, and decoded instructions.
+    ///
+    /// # Errors
+    /// Returns an error if the file cannot be created or written.
     pub fn save_readable<P: AsRef<Path>>(&self, path: P) -> Result<(), Box<dyn std::error::Error>> {
         let file = File::create(path)?;
         let mut writer = BufWriter::new(file);
@@ -213,13 +279,14 @@ impl fmt::Display for Program {
     }
 }
 
+/// Generate a random instruction with random opcode, destination register, and operands
 fn random_instruction(rng: &mut impl Rng) -> Instruction {
     let op = OpCode::from_bits(rng.random_range(0..config::NUM_OPCODES));
     let dst = rng.random_range(0..config::NUM_REGISTERS);
     Instruction::new(op, dst, random_operand(rng), random_operand(rng))
 }
 
-// Randomly choose an operand, either an input or a register
+/// Randomly choose an operand, either an input or a register
 fn random_operand(rng: &mut impl Rng) -> Operand {
     let max_index = config::NUM_REGISTERS.max(config::NUM_INPUTS);
     let index = rng.random_range(0..max_index);

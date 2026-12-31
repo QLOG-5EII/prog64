@@ -94,6 +94,11 @@ cargo llvm-cov --html
 xdg-open target/llvm-cov/html/index.html
 ```
 
+Before commit, please format the code
+```
+cargo fmt
+```
+
 ## Features
 * Single-threaded training
 * Documented and maintainable
