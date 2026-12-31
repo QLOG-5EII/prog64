@@ -22,7 +22,7 @@ pub fn select_population(program_population: &Vec<u64>, environment: &mut CartPo
     // vector of tuples (program, corresponding_score)
     let mut program_scores: Vec<(u64, f32)> = program_population.iter().copied().zip(scores).collect();
 
-    // sort by score in ascending order (highest-scoring first)
+    // sort by score (highest-scoring first)
     program_scores.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
 
     // print scoring results
