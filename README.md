@@ -4,8 +4,7 @@ A Rust workspace for evolving linear genetic programs (LGPs). The current
 training executable uses the CartPole environment and aims to evolve
 controllers that reach the environment's 500-step maximum episode score.
 
-> **Project status:** Mountain Car is a required target for the project, but it
-> is not implemented yet. The environment currently available is CartPole.
+> **Project status:** The environment currently available is CartPole.
 
 ## Current features
 
@@ -66,8 +65,7 @@ workflow also runs Clippy, but currently allows Clippy failures without failing
 the workflow.
 
 ## Rust documentation
-
-API documentation is still in progress. Generate and open the current docs with:
+Generate and open the current docs with:
 
 ```bash
 cargo doc --workspace --open

@@ -1,15 +1,34 @@
-//! Defines selection strategies for genetic programming, including tournament selection and top proportion selection
+//! Selection strategies for genetic programming.
+//!
+//! Provides interchangeable methods for selecting parent individuals
+//! based on their fitness scores, including tournament selection
+//! and top-proportion selection.
 
 use env::Score;
 use rand::{Rng, RngExt};
 
-/// Trait for selection strategies
+/// Defines a strategy for selecting a parent from a population.
+///
+/// The strategy returns the index of the selected individual
+/// in the score array.
 pub trait SelectionStrategy {
+    /// Selects a parent based on population fitness scores.
+    ///
+    /// # Arguments
+    /// * `scores` - Fitness scores of the population.
+    /// * `rng` - Random number generator.
+    ///
+    /// # Returns
+    /// The index of the selected parent.
     fn select_parent(&self, scores: &[Score], rng: &mut impl Rng) -> usize;
 }
 
-/// Tournament selection strategy
+/// Selects parents through tournament selection.
+///
+/// A fixed number of candidates are sampled randomly, and the
+/// candidate with the highest fitness score is selected.
 pub struct TournamentSelection {
+    /// Number of candidates participating in each tournament
     pub k: usize,
 }
 
@@ -30,15 +49,20 @@ impl SelectionStrategy for TournamentSelection {
     }
 }
 
-/// Top proportion selection strategy
+/// Selects parents randomly from the highest-scoring proportion
+/// of the population.
 pub struct TopProportionSelection {
+    /// Proportion of the population eligible for selection, in `[0, 1]`.
     pub p: f32,
 }
 
 /// Select a parent from the top p proportion of the population based on scores.
 impl SelectionStrategy for TopProportionSelection {
-    /// Select a parent from the top p proportion of the population based on scores
-    /// The method sorts the scores, selects the top p proportion, and randomly chooses one of them
+    /// Ranks individuals by fitness and randomly selects one
+    /// from the top `p` proportion of the population.
+    ///
+    /// The number of eligible individuals is rounded up, with
+    /// at least one candidate selected.
     fn select_parent(&self, scores: &[Score], rng: &mut impl Rng) -> usize {
         let n = scores.len();
         let mut ranked: Vec<usize> = (0..n).collect();

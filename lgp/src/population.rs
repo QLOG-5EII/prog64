@@ -1,4 +1,8 @@
-//! Defines the Population struct and its associated methods for genetic programming: evolution, evaluation, reproduction, and saving/loading populations
+//! Population management for genetic programming.
+//!
+//! Provides functionality for initializing populations, evaluating program
+//! fitness, generating new generations through selection and mutation,
+//! preserving elite individuals, and saving/loading populations.
 
 use env::{Environment, Score, cartpole::CartPole};
 use rand::Rng;
@@ -15,7 +19,10 @@ use crate::{
     selection::SelectionStrategy,
 };
 
-/// Represents a population of programs for genetic programming
+/// Represents a population of genetic programs.
+///
+/// The population manages program evaluation and evolution using
+/// configurable selection and mutation strategies.
 pub struct Population<S: SelectionStrategy, M: MutationStrategy> {
     /// The list of programs in the population
     programs: Vec<Program>,
@@ -29,7 +36,12 @@ pub struct Population<S: SelectionStrategy, M: MutationStrategy> {
     mutation: M,
 }
 
-/// Prints all programs that achieved a perfect score of 500 in the given generation
+/// Prints programs whose fitness scores reach or exceed 500.
+///
+/// # Arguments
+/// * `programs` - Programs evaluated in the generation.
+/// * `scores` - Corresponding fitness scores.
+/// * `generation` - Current generation index.
 fn print_perfect_programs(programs: &[Program], scores: &[Score], generation: usize) {
     for (i, &score) in scores.iter().enumerate() {
         if score >= 500.0 {
@@ -45,7 +57,14 @@ fn print_perfect_programs(programs: &[Program], scores: &[Score], generation: us
 
 /// Represents a population of programs for genetic programming
 impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
-    /// Creates a new population with the given parameters
+    /// Creates a population of randomly generated programs.
+    ///
+    /// # Arguments
+    /// * `population_size` - Number of individuals to generate.
+    /// * `elite_size` - Number of individuals preserved during reproduction.
+    /// * `selection` - Parent selection strategy.
+    /// * `mutation` - Offspring mutation strategy.
+    /// * `rng` - Random number generator.
     pub fn new(
         population_size: usize,
         elite_size: usize,
@@ -68,7 +87,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         }
     }
 
-    /// Getters for programs in current population
+    /// Returns an immutable reference to the current population's programs
     pub fn programs(&self) -> &[Program] {
         &self.programs
     }
@@ -93,7 +112,18 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         &self.mutation
     }
 
-    /// Evaluate a single program in the given environment and return its score
+    /// Evaluates a program in the CartPole environment.
+    ///
+    /// Executes the program until the episode terminates and returns
+    /// the accumulated reward.
+    ///
+    /// # Arguments
+    /// * `program` - Program to evaluate.
+    /// * `env` - Environment in which the program is executed.
+    /// * `rng` - Random number generator.
+    ///
+    /// # Returns
+    /// Total reward accumulated during the episode.
     fn evaluate_program(program: &Program, env: &mut CartPole, rng: &mut impl Rng) -> Score {
         println!("Evaluating program: {program}");
 
@@ -112,7 +142,17 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         total_reward
     }
 
-    /// Evaluate all programs in the population and return their scores
+    /// Evaluates every program in the population.
+    ///
+    /// Each program is executed in the environment, and its fitness
+    /// score is collected.
+    ///
+    /// # Arguments
+    /// * `env` - Environment used for evaluation.
+    /// * `rng` - Random number generator.
+    ///
+    /// # Returns
+    /// Fitness scores in the same order as the population's programs.
     pub fn evaluate(&self, env: &mut CartPole, rng: &mut impl Rng) -> Vec<Score> {
         let mut scores = Vec::new();
 
@@ -124,7 +164,15 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         scores
     }
 
-    /// Reproduce the next generation of programs based on the scores of the current generation
+    /// Generates the next generation using elitism, selection, and mutation.
+    ///
+    /// The highest-scoring individuals are preserved unchanged.
+    /// The remaining population is filled with offspring produced
+    /// by selecting parents and applying the configured mutation strategy.
+    ///
+    /// # Arguments
+    /// * `scores` - Fitness scores corresponding to the current population.
+    /// * `rng` - Random number generator
     pub fn reproduce(&mut self, scores: &[Score], rng: &mut impl Rng) {
         // 1. Create a list of program indices
         let mut ranked: Vec<usize> = (0..scores.len()).collect();
@@ -165,7 +213,19 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         self.programs = next_gen;
     }
 
-    /// Run the evolution process for a given number of generations
+    /// Runs the genetic algorithm for a specified number of generations.
+    ///
+    /// Each generation is evaluated, and a new generation is produced
+    /// through reproduction, except after the final evaluation.
+    /// The best program of the final generation is saved in readable format.
+    ///
+    /// # Arguments
+    /// * `env` - Environment used to evaluate programs.
+    /// * `rng` - Random number generator.
+    /// * `generations` - Number of generations to evaluate.
+    ///
+    /// # Errors
+    /// Returns an error if saving the best program fails
     pub fn run_evolution(
         &mut self,
         env: &mut CartPole,
@@ -201,7 +261,14 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         Ok(())
     }
 
-    /// Find the best program in the population based on evaluation scores
+    /// Evaluates the population and returns the highest-scoring program.
+    ///
+    /// # Arguments
+    /// * `env` - Environment used for evaluation.
+    /// * `rng` - Random number generator.
+    ///
+    /// # Returns
+    /// A copy of the best-performing program
     pub fn best_program(&self, env: &mut CartPole, rng: &mut impl Rng) -> Program {
         let scores = self.evaluate(env, rng);
         let mut best_idx = 0;
@@ -215,7 +282,16 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         self.programs[best_idx]
     }
 
-    /// Save the current population to a file in JSON format
+    /// Saves the current population as a JSON file.
+    ///
+    /// Only the program data is serialized; selection and mutation
+    /// strategies are not included.
+    ///
+    /// # Arguments
+    /// * `path` - Destination file path.
+    ///
+    /// # Errors
+    /// Returns an error if the file cannot be created or serialization fails.
     pub fn save_population<P: AsRef<Path>>(
         &self,
         path: P,
@@ -228,7 +304,17 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         Ok(())
     }
 
-    /// Load a population from a file in JSON format
+    /// Loads a population of programs from a JSON file.
+    ///
+    /// # Arguments
+    /// * `path` - Source file path.
+    ///
+    /// # Returns
+    /// A vector containing the loaded programs.
+    ///
+    /// # Errors
+    /// Returns an error if the file cannot be opened, the JSON is invalid,
+    /// or one or more programs fail deserialization
     pub fn load_population<P: AsRef<Path>>(
         path: P,
     ) -> Result<Vec<Program>, Box<dyn std::error::Error>> {
