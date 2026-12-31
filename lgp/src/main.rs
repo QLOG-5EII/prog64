@@ -1,20 +1,34 @@
-use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
+//! Binary entry point for Linear Genetic Programming (LGP) training on CartPole.
+//!
+//! Initializes deterministic [`PCGRng`] instances, runs evolutionary training
+//! via [`train`] for [`EPOCHS`] generations, and displays the best evolved program.
 
+//use rand::Rng;
+//use std::cmp::Reverse;
+//use std::time::Instant;
+
+use env::{
+    pcgrng::PCGRng, train::EPOCHS,
+    /*Environment, /*State, */ cartpole::CartPole, lgp_instruction::REGISTERS_NUMBER,
+    lgp_program::Program, lgp_instruction::Instruction,*/
+    train::train,
+};
+
+/// Seeds the RNGs, launches the LGP training loop on CartPole,
+/// and prints the best resulting program.
 fn main() {
-    let seed = 1;
-    let mut rng = PCGRng::seed(seed);
-    let mut env = CartPole::default();
-    let mut total_reward = 0.0;
+    let mut rng = PCGRng::seed(157637265);
+    let mut rng_programs = PCGRng::seed(21653536);
+    let mut rng_steps = PCGRng::seed(273766);
+    let mut rnd_rng = PCGRng::seed(36363637266);
 
-    loop {
-        let action = (rng.next_u32() % 4) as f32;
-        let (_, reward, done) = env.step(action, &mut rng);
+    let program = train(
+        &mut rng,
+        &mut rng_programs,
+        &mut rng_steps,
+        &mut rnd_rng,
+        EPOCHS,
+    );
 
-        total_reward += reward;
-        if done {
-            break;
-        }
-    }
-
-    println!("Total reward: {}", total_reward)
+    program.display();
 }
