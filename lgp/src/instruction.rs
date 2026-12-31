@@ -4,42 +4,35 @@
 //! les opérandes et la structure Instruction
 //! Il contient également les tests unitaires associés
 
-///  Définit les opérations disponibles dans le processeur
-/// Chaque opération est représentée par un opcode codé sur 3 bits
+/// Operations available to the CPU
+/// 
+/// Each operation is encoded on a 3-bit opcode
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Opcode {
-    /// Addition : code binaire 000
-    Add,
-    /// Soustraction : code binaire 001
-    Sub,
-    /// Multiplication : code binaire 010
-    Mul,
-    /// Division : code binaire 011
-    Div,
-    /// Logarithme népérien : code binaire 100
-    Ln,
-    /// Exponentielle : code binaire 101
-    Exp,
-    /// Maximum : code binaire 110
-    Max,
-    /// Minimum : code binaire 111
-    Min,
+    Add,      // addition            (000)
+    Sub,      // subtraction         (001)
+    Mul,      // multiplication      (010)
+    Div,      // division            (011)
+    Ln,       // natural logarithm   (100)
+    Exp,      // exponential         (101)
+    Max,      // maximum             (110)
+    Min,      // minimum             (111)
 }
 
 impl Opcode {
-    /// la fonction choose_opcode convertit une valeur numérique en opcode
+    /// Decodes an opcode bitstring
+    /// 
+    /// # Parameters
     ///
-    /// # Arguments
+    /// - `bit_hex`: opcode bitstring
     ///
-    /// * bit_hex : valeur numérique représentant l'opcode (0 à 7)
+    /// # Return value
     ///
-    /// # Returns
-    ///
-    /// Retourne l'opération correspondante
+    /// An `Opcode` struct corresponding to the encoded opcode
     ///
     /// # Panics
     ///
-    /// Déclenche une panique si la valeur est supérieure à 7
+    /// - `bit_hex` can not be greater than 7
     pub fn choose_opcode(bit_hex: u8) -> Opcode {
         match bit_hex {
             0 => Opcode::Add,
@@ -55,34 +48,33 @@ impl Opcode {
     }
 }
 
-/// Définit les registres utilisables.
-/// Chaque registre est codé sur 2 bits.
+
+
+/// Registers available in the CPU
+/// 
+/// Each register is encoded on 2 bits
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Register {
-    /// Registre 0 : code binaire 00
-    R0,
-    /// Registre 1 : code binaire 01
-    R1,
-    /// Registre 2 : code binaire 10
-    R2,
-    /// Registre 3 : code binaire 11
-    R3,
+    R0,           // register 0   (00)
+    R1,           // register 1   (01)
+    R2,           // register 2   (10)
+    R3,           // register 3   (11)
 }
 
-// choose_opcode pour le chois de l'operation
 impl Register {
-    /// choose_register convertit une valeur numérique en un registre du programme
+    /// Decodes a register bitstring
     ///
-    /// Cette fonction permet d'associer une valeur comprise entre 0 et 3
-    /// à l'une des quatre registres disponibles (R0, R1, R2 ou R3)
+    /// # Parameters
     ///
-    /// # Arguments
+    /// - `num_registre`: instruction bitstring
     ///
-    /// * num_registre - Valeur numérique représentant l'indice du registre (0 à 3)
+    /// # Return value
     ///
-    /// # Returns
-    ///
-    /// Retourne la variante Registre correspondant à la valeur fournie
+    /// A `Register` struct corresponding to the encoded register
+    /// 
+    /// # Panics
+    /// 
+    /// - `num_registre` can not be greater than 3
     pub fn choose_register(num_registre: u8) -> Register {
         match num_registre {
             0 => Register::R0,
@@ -93,15 +85,11 @@ impl Register {
         }
     }
 
-    /// index_registre retourne l'indice numérique correspondant au registre.
+    /// Encodes a `Register` struct into an index
     ///
-    /// Cette fonction permet de convertir un registre (R0, R1, R2 ou R3)
-    /// en un indice utilisable pour accéder à une case d'un tableau.
+    /// # Return value
     ///
-    /// # Returns
-    ///
-    /// Retourne un usize correspondant à l'indice du registre
-
+    /// The register index
     pub fn index_registre(&self) -> usize {
         match self {
             Register::R0 => 0,
@@ -112,33 +100,33 @@ impl Register {
     }
 }
 
-/// Définit les entrées.
-/// Chaque entrées est codé sur 2 bits.
+
+
+/// Available inputs
+/// 
+/// Each register is encoded on 2 bits
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Input {
-    /// Input 0 : code binaire 00
-    I0,
-    /// Input 1 : code binaire 01
-    I1,
-    /// Input 2 : code binaire 10
-    I2,
-    /// Input 3 : code binaire 11
-    I3,
+    I0,        // input 0   (00)
+    I1,        // input 1   (01)
+    I2,        // input 2   (10)
+    I3,        // input 3   (11)
 }
 
 impl Input {
-    /// Convertit une valeur numérique en une entrée du programme.
+    /// Decodes an input bitstring
     ///
-    /// Cette fonction permet d'associer une valeur comprise entre 0 et 3
-    /// à l'une des quatre entrées disponibles (I0, I1, I2 ou I3)
+    /// # Parameters
     ///
-    /// # Arguments
+    /// - `num_input`: input bitstring
     ///
-    /// * num_input - Valeur numérique représentant l'indice de l'entrée (0 à 3)
+    /// # Return value
     ///
-    /// # Returns
-    ///
-    /// Retourne la variante Input correspondant à la valeur fournie
+    /// An `Input` struct corresponding to the encoded input
+    /// 
+    /// # Panics
+    /// 
+    /// - `num_input` can not be greater than 3
     pub fn choose_input(num_input: u8) -> Input {
         match num_input {
             0 => Input::I0,
@@ -149,14 +137,11 @@ impl Input {
         }
     }
 
-    /// index_input retourne l'indice numérique correspondant à l'entrée
+    /// Encodes an `Input` struct into an index
     ///
-    /// Cette fonction permet de convertir une entrée (I0, I1, I2 ou I3)
-    /// en un indice utilisable pour accéder à une case d'un tableau.
+    /// # Return value
     ///
-    /// # Returns
-    ///
-    /// Retourne un usize correspondant à l'indice de l'entrée
+    /// The input index
     pub fn index_input(&self) -> usize {
         match self {
             Input::I0 => 0,
@@ -167,44 +152,41 @@ impl Input {
     }
 }
 
-/// Définit les opérandes des instruction.
-/// Chaque operande est codé sur 3 bits.
+
+
+/// Operands available to an instruction
+/// 
+/// Each operand is encoded on 3 bits
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Operand {
     Register(Register),
     Input(Input),
 }
 
-/// Représente une instruction du programme.
-///
-/// Une instruction contient l'opération à effectuer, le registre
-/// dans lequel stocker le résultat et les deux opérandes utilisés
-/// pour réaliser le calcul.
-///
+
+
+/// Program instruction containing an operation, a destination register
+/// and two operands to be used by the operation
+/// 
 /// # Fields
 ///
-/// * Opcode - Opération à effectuer (addition, soustraction,
-///   multiplication, division, logarithme, exponentielle, maximum ou minimum).
-/// * Output - Registre dans lequel sera stocké le résultat de l'opération.
-/// * Operande1 - Premier opérande, qui peut être un registre ou une entrée.
-/// * Operande2 - Deuxième opérande, qui peut être un registre ou une entrée.
+/// - `opcode`: opcode of the operation to be done
+/// - `output`: register where the result will be stored
+/// - `operande1`: first operand
+/// - `operande2`: second operand
 #[derive(Debug, PartialEq)]
 pub struct Instruction {
-    /// Opération à effectuer.
-    pub opcode: Opcode,
-    /// Registre de destination du résultat.
-    pub output: Register,
-    /// Premier opérande de l'instruction.
-    pub operande1: Operand,
-    /// Deuxième opérande de l'instruction.
-    pub operande2: Operand,
+    pub opcode: Opcode,             // operation
+    pub output: Register,           // destination register
+    pub operande1: Operand,         // 1st operand
+    pub operande2: Operand,         // 2nd operand
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// La fonction test_choose_opcode_valide vérifie que chaque valeur numérique valide
-    /// correspond au bon opcode.
+
+    // checks if every number from 0 to 7 correspond to an opcode
     #[test]
     fn test_choose_opcode_valide() {
         assert_eq!(Opcode::choose_opcode(0), Opcode::Add);
@@ -217,7 +199,7 @@ mod tests {
         assert_eq!(Opcode::choose_opcode(7), Opcode::Min);
     }
 
-    /// La fonction test_choose_opcode_invalide vérifie qu'une valeur d'opcode invalide provoque une panique.
+    // checks if an invalid opcode index provokes a panic
     #[test]
     #[should_panic(expected = "opcode invalide")]
     fn test_choose_opcode_invalide() {
@@ -225,8 +207,7 @@ mod tests {
         //Opcode::choose_opcode(15);
     }
 
-    /// La fonction test_choose_register_valide vérifie que les valeurs numériques de 0 à 3
-    /// sont correctement converties en registres.
+    // checks if every number from 0 to 3 correspond to a register
     #[test]
     fn test_choose_register_valide() {
         assert_eq!(Register::choose_register(0), Register::R0);
@@ -235,16 +216,16 @@ mod tests {
         assert_eq!(Register::choose_register(3), Register::R3);
     }
 
-    /// La fonction test_choose_register_invalide vérifie qu'une valeur de registre invalide provoque une panique.
+    // checks if an invalid register index provokes a panic
     #[test]
     #[should_panic(expected = "Registre invalide")]
     fn test_choose_register_invalide() {
         Register::choose_register(4);
-        //Register::choose_register(10);
+        // Register::choose_register(10);
     }
 
-    /// la fonction test_choose_input_valide vérifie que les valeurs numériques de 0 à 3
-    /// sont correctement converties en entrées.
+    
+    // checks if every number from 0 to 3 correspond to an input
     #[test]
     fn test_choose_input_valide() {
         assert_eq!(Input::choose_input(0), Input::I0);
@@ -253,7 +234,7 @@ mod tests {
         assert_eq!(Input::choose_input(3), Input::I3);
     }
 
-    /// la fonction test_choose_input_invalide vérifie qu'une valeur d'entrée invalide provoque une panique.
+    // checks if an invalid input index provokes a panic
     #[test]
     #[should_panic(expected = "input invalide")]
     fn test_choose_input_invalide() {
@@ -261,7 +242,7 @@ mod tests {
         Input::choose_input(10);
     }
 
-    /// la fonction test_index_input vérifie que chaque entrée retourne le bon indice numérique.
+    // checks if every input is correctly encoded into an index
     #[test]
     fn test_index_input() {
         assert_eq!(Input::I0.index_input(), 0);
@@ -270,7 +251,7 @@ mod tests {
         assert_eq!(Input::I3.index_input(), 3);
     }
 
-    /// La test_index_registre fonction vérifie que chaque registre retourne le bon indice numérique.
+    // checks if every register is correctly encoded into an index
     #[test]
     fn test_index_registre() {
         assert_eq!(Register::R0.index_registre(), 0);
@@ -279,5 +260,3 @@ mod tests {
         assert_eq!(Register::R3.index_registre(), 3);
     }
 }
-
-//Aficher l'instruction
