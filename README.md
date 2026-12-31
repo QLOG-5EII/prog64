@@ -93,7 +93,11 @@ cargo llvm-cov --html
 
 xdg-open target/llvm-cov/html/index.html
 ```
-- Before push, please format your own code
-```bash
-cargo fmt --all
-```
+
+## Features
+* Single-threaded training
+* Documented and maintainable
+* Unit and integration tests in lgp/src/tests
+* Continuous integration, git hooks for code formatting, file name convention, automatic tests
+* Load and save LGP with json serde in binary and readable format
+* Parametable program size and instruction set

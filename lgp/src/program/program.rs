@@ -6,9 +6,15 @@ use std::fmt;
 use super::config;
 use super::instruction::{Instruction, OpCode, Operand};
 use super::interpreter;
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::File,
+    io::{BufReader, BufWriter, Write},
+    path::Path,
+};
 
 /// Program is a fixed-length sequence of instructions, represented as a u64 genome.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub struct Program {
     genome: u64,
     len: usize,
@@ -105,8 +111,8 @@ impl Program {
 
     // Flip bits with probability
     pub fn mutate_with_rate(&mut self, rng: &mut impl Rng, p: f32) {
-        let MUTABLE_BITS: usize = self.len * config::INSTRUCTION_BITS as usize;
-        for bit in 0..MUTABLE_BITS {
+        let mutable_bits: usize = self.len * config::INSTRUCTION_BITS as usize;
+        for bit in 0..mutable_bits {
             if rng.random_bool(p as f64) {
                 self.genome ^= 1u64 << bit;
             }
@@ -133,6 +139,65 @@ impl Program {
             // New length is smaller, just truncate the program
             self.set_len(next_len);
         }
+    }
+
+    /// # Example:
+    /// best_program.save("best_cartpole.json")?;
+    pub fn save<P: AsRef<Path>>(&self, path: P) -> Result<(), Box<dyn std::error::Error>> {
+        let file = File::create(path)?;
+        let writer = BufWriter::new(file);
+
+        serde_json::to_writer_pretty(writer, self)?;
+
+        Ok(())
+    }
+
+    /// # Example:
+    /// let best_program = Program::load("best_cartpole.json")?;
+    pub fn load<P: AsRef<Path>>(path: P) -> Result<Self, Box<dyn std::error::Error>> {
+        let file = File::open(path)?;
+        let reader = BufReader::new(file);
+
+        let program: Self = serde_json::from_reader(reader)?;
+
+        Ok(program)
+    }
+
+    pub fn save_readable<P: AsRef<Path>>(&self, path: P) -> Result<(), Box<dyn std::error::Error>> {
+        let file = File::create(path)?;
+        let mut writer = BufWriter::new(file);
+
+        writeln!(writer, "# Linear Genetic Program")?;
+        writeln!(writer, "# Genome: {:#066b}", self.genome)?;
+        writeln!(writer, "# Length: {}", self.len)?;
+        writeln!(writer)?;
+
+        write!(writer, "{}", self)?;
+
+        Ok(())
+    }
+}
+
+/// Custom deserialization for Program to ensure that the length is valid and the genome is consistent with the length
+impl<'de> Deserialize<'de> for Program {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        #[derive(Deserialize)]
+        struct ProgramData {
+            genome: u64,
+            len: usize,
+        }
+
+        let data = ProgramData::deserialize(deserializer)?;
+
+        if data.len == 0 || data.len > config::PROGRAM_LEN {
+            return Err(serde::de::Error::custom("Invalid program length"));
+        }
+
+        // Reuse the constructor to maintain the program invariant.
+        Ok(Program::from_genome(data.genome, data.len))
     }
 }
 
@@ -495,5 +560,115 @@ mod tests {
 
             let _ = write!(&mut writer, "{}", p);
         }
+    }
+    #[test]
+    fn save_readable_test() {
+        let instructions = sample_instructions();
+        let program = Program::from_instructions(&instructions);
+
+        let path = std::env::temp_dir().join("test_program.lgp");
+
+        program.save_readable(&path).unwrap();
+
+        let content = std::fs::read_to_string(&path).unwrap();
+
+        assert!(content.contains("# Linear Genetic Program"));
+        assert!(content.contains("# Genome:"));
+        assert!(content.contains("# Length:"));
+        assert!(content.contains("r0 = ADD(in[2], in[3])"));
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn save_and_load_roundtrip() {
+        let instructions = sample_instructions();
+        let original = Program::from_instructions(&instructions);
+
+        let path = std::env::temp_dir().join(format!(
+            "test_program_roundtrip_{}.json",
+            std::process::id()
+        ));
+
+        original.save(&path).unwrap();
+
+        let loaded = Program::load(&path).unwrap();
+
+        assert_eq!(loaded, original);
+        assert_eq!(loaded.genome(), original.genome());
+        assert_eq!(loaded.len(), original.len());
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn save_fails_with_invalid_path() {
+        let program = Program::from_genome(0x1234, 2);
+
+        let path = std::env::temp_dir()
+            .join("nonexistent_directory")
+            .join("program.json");
+
+        let result = program.save(&path);
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn load_fails_when_file_does_not_exist() {
+        let path =
+            std::env::temp_dir().join(format!("nonexistent_program_{}.json", std::process::id()));
+
+        let _ = std::fs::remove_file(&path);
+
+        let result = Program::load(&path);
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn load_fails_with_invalid_json() {
+        let path =
+            std::env::temp_dir().join(format!("invalid_program_{}.json", std::process::id()));
+
+        std::fs::write(&path, "this is not valid JSON").unwrap();
+
+        let result = Program::load(&path);
+
+        assert!(result.is_err());
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn load_fails_with_invalid_program_length() {
+        let path = std::env::temp_dir().join(format!(
+            "invalid_length_program_{}.json",
+            std::process::id()
+        ));
+
+        let invalid_json = format!(r#"{{"genome": 123, "len": {}}}"#, PROGRAM_LEN + 1);
+
+        std::fs::write(&path, invalid_json).unwrap();
+
+        let result = Program::load(&path);
+
+        assert!(result.is_err());
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn load_fails_with_zero_program_length() {
+        let path =
+            std::env::temp_dir().join(format!("zero_length_program_{}.json", std::process::id()));
+
+        std::fs::write(&path, r#"{"genome": 123, "len": 0}"#).unwrap();
+
+        let result = Program::load(&path);
+
+        assert!(result.is_err());
+
+        std::fs::remove_file(path).unwrap();
     }
 }

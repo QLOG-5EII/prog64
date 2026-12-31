@@ -77,5 +77,5 @@ fn main() {
         0.6, 0.05
     );
 
-    pop.run_evolution(&mut env, &mut rng, 100);
+    let _ = pop.run_evolution(&mut env, &mut rng, 100);
 }

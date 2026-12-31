@@ -1,9 +1,17 @@
 use env::{Environment, Score, cartpole::CartPole};
 use rand::Rng;
 
-use crate::mutation::MutationStrategy;
-use crate::program::Program;
-use crate::selection::SelectionStrategy;
+use std::{
+    fs::File,
+    io::{BufReader, BufWriter},
+    path::Path,
+};
+
+use crate::{
+    mutation::MutationStrategy,
+    program::{Program, config::PROGRAM_LEN},
+    selection::SelectionStrategy,
+};
 
 pub struct Population<S: SelectionStrategy, M: MutationStrategy> {
     programs: Vec<Program>,
@@ -89,7 +97,6 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
     }
 
     pub fn evaluate(&self, env: &mut CartPole, rng: &mut impl Rng) -> Vec<Score> {
-        /// Evalutaet every genome in the population and return score vector
         let mut scores = Vec::new();
 
         for program in &self.programs {
@@ -100,8 +107,8 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         scores
     }
 
+    /// Reproduce the next generation of programs based on the scores of the current generation
     pub fn reproduce(&mut self, scores: &[Score], rng: &mut impl Rng) {
-        /// Reproduce the next generation of programs based on the scores of the current generation
         // 1. Create a list of program indices
         let mut ranked: Vec<usize> = (0..scores.len()).collect();
 
@@ -142,7 +149,12 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
     }
 
     /// Run the evolution process for a given number of generations
-    pub fn run_evolution(&mut self, env: &mut CartPole, rng: &mut impl Rng, generations: usize) {
+    pub fn run_evolution(
+        &mut self,
+        env: &mut CartPole,
+        rng: &mut impl Rng,
+        generations: usize,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         for g in 0..generations {
             let scores = self.evaluate(env, rng);
             let best = scores.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
@@ -158,10 +170,18 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
 
             if g == generations - 1 {
                 print_perfect_programs(&self.programs, &scores, g);
-                return;
+
+                if let Some((best_idx, _)) =
+                    scores.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1))
+                {
+                    self.programs[best_idx].save_readable("best_cartpole.lgp")?;
+                }
+
+                return Ok(());
             }
             self.reproduce(&scores, rng);
         }
+        Ok(())
     }
 
     pub fn best_program(&self, env: &mut CartPole, rng: &mut impl Rng) -> Program {
@@ -175,6 +195,28 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         }
 
         self.programs[best_idx]
+    }
+
+    pub fn save_population<P: AsRef<Path>>(
+        &self,
+        path: P,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let file = File::create(path)?;
+        let writer = BufWriter::new(file);
+
+        serde_json::to_writer_pretty(writer, &self.programs)?;
+
+        Ok(())
+    }
+
+    pub fn load_population<P: AsRef<Path>>(
+        path: P,
+    ) -> Result<Vec<Program>, Box<dyn std::error::Error>> {
+        let file = File::open(path)?;
+        let reader = BufReader::new(file);
+
+        let programs: Vec<Program> = serde_json::from_reader(reader)?;
+        Ok(programs)
     }
 }
 
@@ -460,5 +502,113 @@ mod tests {
         let scores = vec![100.0, 450.0];
 
         print_perfect_programs(&programs, &scores, 2);
+    }
+
+    #[test]
+    fn run_evolution_saves_best_program() {
+        let programs = vec![make_program(1), make_program(2), make_program(3)];
+
+        let mut population = make_population(programs, 1, 0);
+
+        let mut env = CartPole::default();
+        let mut rng = PCGRng::seed(42);
+
+        let path = "best_cartpole.lgp";
+
+        population.run_evolution(&mut env, &mut rng, 1).unwrap();
+
+        assert!(std::path::Path::new(path).exists());
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn save_population_test() {
+        let programs = vec![make_program(1), make_program(2), make_program(3)];
+
+        let population = make_population(programs.clone(), 1, 0);
+
+        let path = "test_population.json";
+
+        population.save_population(path).unwrap();
+
+        assert!(std::path::Path::new(path).exists());
+
+        let loaded = Population::<FixedSelection, CountingMutation>::load_population(path).unwrap();
+
+        assert_eq!(loaded.len(), programs.len());
+
+        for (saved, original) in loaded.iter().zip(programs.iter()) {
+            assert_eq!(saved.genome(), original.genome());
+        }
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn save_population_invalid_path() {
+        let programs = vec![make_program(1)];
+        let population = make_population(programs, 1, 0);
+
+        let result = population.save_population("/invalid_directory/test_population.json");
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn load_population_test() {
+        let programs = vec![make_program(1), make_program(2), make_program(3)];
+
+        let path = "test_load_population.json";
+
+        let file = std::fs::File::create(path).unwrap();
+        serde_json::to_writer_pretty(file, &programs).unwrap();
+
+        let loaded = Population::<FixedSelection, CountingMutation>::load_population(path).unwrap();
+
+        assert_eq!(loaded.len(), programs.len());
+
+        for (loaded_program, original_program) in loaded.iter().zip(programs.iter()) {
+            assert_eq!(loaded_program.genome(), original_program.genome());
+        }
+
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn load_population_file_not_found() {
+        let path = "this_file_does_not_exist.json";
+
+        let result = Population::<FixedSelection, CountingMutation>::load_population(path);
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn run_evolution_with_empty_population() {
+        let programs = vec![];
+
+        let mut population = make_population(programs, 0, 0);
+
+        let mut env = CartPole::default();
+        let mut rng = PCGRng::seed(42);
+
+        let result = population.run_evolution(&mut env, &mut rng, 1);
+
+        assert!(result.is_ok());
+        assert_eq!(population.programs().len(), 0);
+    }
+
+    #[test]
+    fn load_population_invalid_program_length() {
+        let invalid_json = format!(r#"[{{"genome": 1, "len": {}}}]"#, PROGRAM_LEN + 1);
+
+        let path = "invalid_population.json";
+
+        std::fs::write(path, invalid_json).unwrap();
+
+        let result = Population::<FixedSelection, CountingMutation>::load_population(path);
+
+        assert!(result.is_err());
+
+        std::fs::remove_file(path).unwrap();
     }
 }
