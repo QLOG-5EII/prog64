@@ -13,7 +13,10 @@ use std::{
     path::Path,
 };
 
-use crate::{mutation::MutationStrategy, program::Program, selection::SelectionStrategy};
+use crate::{
+    mutation::MutationStrategy, program::Program, program::config::PROGRAM_LEN,
+    selection::SelectionStrategy,
+};
 
 /// Represents a population of genetic programs.
 ///
