@@ -32,12 +32,12 @@ do
 		# Handle delete
 		:
 	else
-		if test "$remote_oid" = "$zero"
+		if test "$remote_oid" = "$zero" || ! git cat-file -e "$remote_oid^{commit}" 2>/dev/null
 		then
-			# New branch, examine all commits
+			# New branch or remote commit not available locally
 			range="$local_oid"
 		else
-			# Update to existing branch, examine new commits
+			# Update to existing branch
 			range="$remote_oid..$local_oid"
 		fi
 

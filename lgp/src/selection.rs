@@ -27,6 +27,7 @@ pub trait SelectionStrategy {
 ///
 /// A fixed number of candidates are sampled randomly, and the
 /// candidate with the highest fitness score is selected.
+#[derive(Debug)]
 pub struct TournamentSelection {
     /// Number of candidates participating in each tournament
     pub k: usize,
@@ -51,6 +52,7 @@ impl SelectionStrategy for TournamentSelection {
 
 /// Selects parents randomly from the highest-scoring proportion
 /// of the population.
+#[derive(Debug)]
 pub struct TopProportionSelection {
     /// Proportion of the population eligible for selection, in `[0, 1]`.
     pub p: f32,

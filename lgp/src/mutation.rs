@@ -20,6 +20,7 @@ pub trait MutationStrategy {
 }
 
 /// Mutation strategy that flips one randomly selected active bit.
+#[derive(Debug)]
 pub struct SingleBitFlip;
 
 /// Applies a single-bit mutation to the program.
@@ -32,6 +33,7 @@ impl MutationStrategy for SingleBitFlip {
 
 /// Mutation strategy that independently flips each active bit
 /// with a specified probability.
+#[derive(Debug)]
 pub struct BitFlipRate {
     /// Probability of flipping each active bit, in the range `[0, 1]`.
     pub p: f32,
@@ -47,6 +49,7 @@ impl MutationStrategy for BitFlipRate {
 
 /// Mutation strategy combining probabilistic bit flips and
 /// program-length mutation.
+#[derive(Debug)]
 pub struct BitFlipAndLengthMutation {
     /// Probability of flipping each bit in the program's genome, in range [0,1]
     pub p: f32,
@@ -69,6 +72,7 @@ impl MutationStrategy for BitFlipAndLengthMutation {
 ///
 /// `p` represents the crossover probability or position, depending
 /// on the intended crossover implementation.
+#[derive(Debug)]
 pub struct CrossOverSinglePoint {
     pub p: f32,
 }

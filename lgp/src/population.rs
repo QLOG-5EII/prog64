@@ -13,11 +13,7 @@ use std::{
     path::Path,
 };
 
-use crate::{
-    mutation::MutationStrategy,
-    program::{Program, config::PROGRAM_LEN},
-    selection::SelectionStrategy,
-};
+use crate::{mutation::MutationStrategy, program::Program, selection::SelectionStrategy};
 
 /// Represents a population of genetic programs.
 ///
@@ -142,6 +138,14 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         total_reward
     }
 
+    /// Compares two programs by fitness, preferring shorter programs
+    /// when their fitness scores are equal.
+    fn compare_programs(&self, a_idx: usize, b_idx: usize, scores: &[Score]) -> std::cmp::Ordering {
+        scores[a_idx]
+            .total_cmp(&scores[b_idx])
+            .then_with(|| self.programs[b_idx].len().cmp(&self.programs[a_idx].len()))
+    }
+
     /// Evaluates every program in the population.
     ///
     /// Each program is executed in the environment, and its fitness
@@ -177,8 +181,7 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
         // 1. Create a list of program indices
         let mut ranked: Vec<usize> = (0..scores.len()).collect();
 
-        // 2. Sort indices by score high->low
-        ranked.sort_by(|&a, &b| scores[b].partial_cmp(&scores[a]).unwrap());
+        ranked.sort_by(|&a, &b| self.compare_programs(b, a, scores));
 
         // 3. Create the next generation
         let mut next_gen = Vec::new();
@@ -234,6 +237,26 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
     ) -> Result<(), Box<dyn std::error::Error>> {
         for g in 0..generations {
             let scores = self.evaluate(env, rng);
+
+            let lengths: Vec<usize> = self.programs.iter().map(|program| program.len()).collect();
+
+            let min_len = lengths.iter().min().copied().unwrap_or(0);
+
+            let max_len = lengths.iter().max().copied().unwrap_or(0);
+
+            let avg_len = if lengths.is_empty() {
+                0.0
+            } else {
+                lengths.iter().sum::<usize>() as f64 / lengths.len() as f64
+            };
+
+            let shortest_perfect = scores
+                .iter()
+                .enumerate()
+                .filter(|(_, score)| **score >= 500.0)
+                .map(|(i, _)| self.programs[i].len())
+                .min();
+
             let best = scores.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
             let avg = scores.iter().sum::<f32>() / scores.len() as f32;
             // TODO: Add min, median
@@ -245,12 +268,20 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
                 g, best, worst, avg
             );
 
+            println!(
+                "Length: min = {}, max = {}, avg = {:.2}, shortest perfect = {:?}",
+                min_len, max_len, avg_len, shortest_perfect
+            );
+
+            // For the last generation
             if g == generations - 1 {
                 print_perfect_programs(&self.programs, &scores, g);
 
-                if let Some((best_idx, _)) =
-                    scores.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1))
-                {
+                if !scores.is_empty() {
+                    let best_idx = (0..scores.len())
+                        .max_by(|&a, &b| self.compare_programs(a, b, &scores))
+                        .unwrap();
+
                     self.programs[best_idx].save_readable("best_cartpole.lgp")?;
                 }
 
@@ -271,13 +302,10 @@ impl<S: SelectionStrategy, M: MutationStrategy> Population<S, M> {
     /// A copy of the best-performing program
     pub fn best_program(&self, env: &mut CartPole, rng: &mut impl Rng) -> Program {
         let scores = self.evaluate(env, rng);
-        let mut best_idx = 0;
 
-        for i in 1..scores.len() {
-            if scores[i] > scores[best_idx] {
-                best_idx = i;
-            }
-        }
+        let best_idx = (0..scores.len())
+            .max_by(|&a, &b| self.compare_programs(a, b, &scores))
+            .expect("Population must not be empty");
 
         self.programs[best_idx]
     }
@@ -716,5 +744,19 @@ mod tests {
         assert!(result.is_err());
 
         std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn shorter_program_wins_when_scores_are_equal() {
+        let short = Program::from_genome(1, 1);
+        let long = Program::from_genome(2, 3);
+
+        let population = make_population(vec![long, short], 1, 0);
+
+        let scores = vec![500.0, 500.0];
+
+        let best = population.compare_programs(1, 0, &scores);
+
+        assert_eq!(best, std::cmp::Ordering::Greater);
     }
 }

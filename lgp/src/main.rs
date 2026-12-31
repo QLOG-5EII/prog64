@@ -46,6 +46,7 @@ use mutation::BitFlipRate;
 use mutation::SingleBitFlip;
 use population::Population;
 use selection::TopProportionSelection;
+use selection::TournamentSelection;
 
 fn main() {
     let seed = 1;
@@ -55,10 +56,10 @@ fn main() {
     let mut pop = Population::new(
         100, // population_size
         10,  // elite_size
-        TopProportionSelection { p: 0.2 },
+        TopProportionSelection { p: 0.1 },
         BitFlipAndLengthMutation {
             p: 0.6,
-            length_mutation_rate: 0.05,
+            length_mutation_rate: 0.6,
         },
         &mut rng,
     );
@@ -68,14 +69,8 @@ fn main() {
         pop.population_size(),
         pop.elite_size()
     );
-    println!(
-        "Selection strategy: TopProportionSelection with p = {}",
-        0.2
-    );
-    println!(
-        "Mutation strategy: BitFlipAndLengthMutation with p = {}, length_mutation_rate = {}",
-        0.6, 0.05
-    );
+    println!("Selection strategy: {:?}", pop.selection());
+    println!("Mutation strategy: {:?}", pop.mutation());
 
     let _ = pop.run_evolution(&mut env, &mut rng, 100);
 }
