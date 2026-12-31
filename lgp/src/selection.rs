@@ -43,9 +43,9 @@ mod tests {
     #[test]
     fn test_selected_population_size() {
         let mut environment = CartPole::default();
-        let population: Vec<u64> = vec![3, 1, 2, 0, 4, 5, 6, 7];
+        let population: Vec<u64> = vec![0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-        let selected_population = select_population(&population, &mut environment, 3, 42);
+        let selected_population = select_population(&population, &mut environment, 3, 10);
 
         // checks if the selected population size is exactly half the original population size
         assert_eq!(selected_population.len(), population.len() / 2);
@@ -56,7 +56,7 @@ mod tests {
         let mut environment = CartPole::default();
         let population: Vec<u64> = vec![11, 22, 33, 44, 55, 66];
 
-        let selected_population = select_population(&population, &mut environment, 3, 7);
+        let selected_population = select_population(&population, &mut environment, 3, 10);
 
         // checks if all programs in the selected population came from the original population
         for program in &selected_population {
