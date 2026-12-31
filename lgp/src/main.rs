@@ -1,3 +1,14 @@
+/* CartPole Reinforcement Learning via Genetic Programming
+ * 
+ * Institution: INSA Rennes
+ * Course: Software Quality
+ * 
+ * Authors:
+ *  - Joao Pedro CAVALCANTE
+ *  - Rayat GUIGMA
+ */
+
+
 use env::{cartpole::CartPole, pcgrng::PCGRng};
 mod evaluation;
 mod execution;
