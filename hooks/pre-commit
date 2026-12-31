@@ -1,0 +1,10 @@
+#!/bin/sh
+
+echo "Formatting the Rust project..."
+
+cargo fmt --all
+
+if [ $? -ne 0 ]; then
+    echo "Error during formatting."
+    exit 1
+fi
