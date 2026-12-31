@@ -1,20 +1,76 @@
-use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
+/*
+mod program;
+mod tools;
+mod population;
+
+use env::{cartpole::CartPole, pcgrng::PCGRng};
+use population::Population;
 
 fn main() {
     let seed = 1;
     let mut rng = PCGRng::seed(seed);
     let mut env = CartPole::default();
-    let mut total_reward = 0.0;
 
-    loop {
-        let action = (rng.next_u32() % 4) as f32;
-        let (_, reward, done) = env.step(action, &mut rng);
+    let mut pop = Population::new(&mut rng);
+    pop.run_evolution(&mut env, &mut rng, 100);
+}
 
-        total_reward += reward;
-        if done {
-            break;
-        }
-    }
+*/
 
-    println!("Total reward: {}", total_reward)
+/*
+mod program;
+
+use env::pcgrng::PCGRng;
+use program::Program;
+
+fn main() {
+    let seed = 1;
+    let mut rng = PCGRng::seed(seed);
+
+    let program = Program::generate_random_program(&mut rng);
+    let state = [0.0, 0.0, 0.0, 0.0];
+    let action = program.execute(&state);
+
+    println!("genome = {:#018x}", program.genome());
+    println!("action = {action}");
+}
+*/
+mod mutation;
+mod population;
+mod program;
+mod selection;
+
+use env::{cartpole::CartPole, pcgrng::PCGRng};
+use mutation::BitFlipAndLengthMutation;
+use mutation::BitFlipRate;
+use mutation::SingleBitFlip;
+use population::Population;
+use selection::TopProportionSelection;
+use selection::TournamentSelection;
+
+fn main() {
+    let seed = 1;
+    let mut rng = PCGRng::seed(seed);
+    let mut env = CartPole::default();
+
+    let mut pop = Population::new(
+        100, // population_size
+        10,  // elite_size
+        TopProportionSelection { p: 0.1 },
+        BitFlipAndLengthMutation {
+            p: 0.6,
+            length_mutation_rate: 0.6,
+        },
+        &mut rng,
+    );
+
+    println!(
+        "Starting evolution with population size: {}, elite size: {}",
+        pop.population_size(),
+        pop.elite_size()
+    );
+    println!("Selection strategy: {:?}", pop.selection());
+    println!("Mutation strategy: {:?}", pop.mutation());
+
+    let _ = pop.run_evolution(&mut env, &mut rng, 100);
 }

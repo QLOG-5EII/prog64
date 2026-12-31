@@ -1,0 +1,11 @@
+# CartPole LGP controller
+# Inputs: 0=cart_pos, 1=cart_vel, 2=pole_angle, 3=pole_ang_vel
+# Registers: R0-R3  (R0 is the output — sign determines action)
+
+ADD 0 2 3        # R0 = pole_angle + pole_ang_vel
+MUL 1 R0 2       # R1 = R0 * pole_angle
+SUB 2 R1 1       # R2 = R1 - cart_vel
+ADD 3 R0 R2      # R3 = R0 + R2
+MUL 0 R3 2       # R0 = R3 * pole_angle  (output register)
+ADD 1 R0 3       # R1 = R0 + pole_ang_vel
+SUB 0 R1 R2      # R0 = R1 - R2  (refine output)
